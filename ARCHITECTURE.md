@@ -268,6 +268,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions, what the session answered |
 | `job/codereview/request` | usecase | one request's read: ledger, subject, note poster, ship readiness |
 | `job/codereview/request/head` | usecase | the request's head as read: its detached checkout and the diff lines a finding anchors to |
+| `job/question` | usecase | the question a session stopped on, answered by the Master or stopped unowned |
 | `job/reconcile` | usecase | what the reconcile job runs for a step's rerun, retry, restart or stop |
 | `job/reconcile/exhausted` | usecase | a step whose policy ran out, told once: one error line, one mark, the head chip |
 | `job/reconcile/usage` | usecase | what the usage limits say of a task: its rate-limit stop and end, and its budget stop |
@@ -286,7 +287,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/usage` | usecase | usage-limit alerts, the job reading them, and the stop a limit reset ends |
 | `job/tracker` | usecase | tracker intake and ticket close jobs |
 | `job/tracker/event` | usecase | a task's configured tracker writes: the events that fire them, the post kept on the task and its send |
-| `job/verdict` | usecase | the Master's verdict and answer jobs |
+| `job/verdict` | usecase | the Master's verdict jobs and the answers they keep |
 | `notify` | usecase | points routed to channels: `Notifications` and the points' watch |
 | `notify/channel` | usecase | the channel drivers a route names, their posts, a channel's address, a model channel's settings, the check of their config and the channels dropped |
 | `notify/delivery` | usecase | one delivery from admission to its settle: ledger, outbox, lanes, retry window, send gate, reports and the test probe |
@@ -449,7 +450,6 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 ## The agent system is a ring
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
 
-- **No shared instruction file is named after a vendor**: `AGENTS.md` (`AgentFiles.KNOWLEDGE_FILE`) in each worktree and the root, `CLAUDE.md` a link.
 - **How an agent reaches the MCP server is the adapter's business**: direct HTTP with a working-directory header, or a stdio bridge.
 - **What a session is doing is read, never asked**: a CLI's log answers liveness (`lastSessionActivity`), its hooks report a stop (`surface/agent`),
   no model in either: a tokenless session still reaches the board. A CLI's reported events are a resource (`adapter/…/resources/hooks/`), not Java.

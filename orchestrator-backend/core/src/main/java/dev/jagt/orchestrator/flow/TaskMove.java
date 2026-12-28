@@ -28,6 +28,7 @@ public sealed interface TaskMove
         TaskMove.Ticked,
         TaskMove.Verified,
         TaskMove.StopSet,
+        TaskMove.StopRetyped,
         TaskMove.Escalated,
         TaskMove.StopEnded,
         TaskMove.RequestReplaced,
@@ -143,6 +144,9 @@ public sealed interface TaskMove
   record Verified(boolean passed) implements TaskMove {}
 
   record StopSet(TaskStop stop) implements TaskMove {}
+
+  /** The standing stop, a loop the Master left, replaced in place by {@code stop}. */
+  record StopRetyped(TaskStop stop) implements TaskMove {}
 
   record Lifted() implements Asked {}
 

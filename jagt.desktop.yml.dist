@@ -72,12 +72,15 @@ orchestrator:
       enabled: false
     code-reviewer:
       enabled: true
+    master:
+      mode: act
+      mine: [scope, plan, replan, deploy, revert, reply, merge]
     refine:
       enabled: false
     triage:
       enabled: false
   tracker:
-    mode: off
+    mode: "off"
     workflow: none
     mcpServer: ""
     file: ""
@@ -100,7 +103,6 @@ orchestrator:
     postReviewReplies: true
     reviewReplyAuthors: []
     reviewBots: []
-    repliesToPeopleUnasked: false
   autoReview:
     enabled: false
     windowHours: 24
@@ -114,7 +116,7 @@ orchestrator:
     every: 30m
     thresholds: [80, 95]
     paidThresholds: [80, 95]
-    wakeOnReset: false
+    wakeOnReset: true
   startupChecks: true
   notifications:
     channels:

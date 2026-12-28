@@ -47,7 +47,13 @@ class CaseDoorTest {
                 taskStops()
                     .withRoot(root)
                     .withProfile(
-                        new ConfigFile.ArbiterConfig("act", null, null, null, null).profile())
+                        new ConfigFile.ArbiterConfig(
+                                "act",
+                                null,
+                                null,
+                                List.of("scope", "plan", "replan", "deploy", "revert"),
+                                null)
+                            .profile())
                     .doors(state, new FakeClock()),
                 new FakeClock());
   }

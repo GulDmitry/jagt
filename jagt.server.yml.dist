@@ -48,9 +48,8 @@ orchestrator:
     refine:
       enabled: false                           # roles: proposes a fix for a recurring class, one request each; set its project in roles/refine/refine.yml
     master:
-      mode: act                                # roles: the Master presses what a human would; `mine` keeps its default: scope, plan, replan and deploy stay yours
-  codeReview:
-    repliesToPeopleUnasked: true               # codeReview: the Master replies to every note, people's included, each asking for a rating
+      mode: act                                # roles: the Master presses what a human would
+      mine: [merge]                            # roles: the steps that stay yours; every other step is the Master's
   # releaseFeed:
   #   autoUpgrade: false                       # true: switch to a kept release when idle
   # telemetry:
@@ -58,7 +57,7 @@ orchestrator:
   #   fields: []                               # telemetry: the facts an event holds; empty: none
   deploy:
     onApproval: true                           # deploy: an approved request deploys itself, then its deploy check runs
-    requireApproval: true                      # deploy: offered only once the host approves, never on a reviewed request
+    requireApproval: false                     # deploy: false: the Master's ready round is the approval; true needs approve in roles.master.mine
   autoReview:
     enabled: true                              # autoReview: reads open requests; an approval moves the task on
     waitingMaxIntervalMinutes: 60              # autoReview: a request waiting for an approval is read this often
@@ -67,7 +66,8 @@ orchestrator:
   assistant:
     mcpConfig: ${JAGT_MCP_CONFIG:}   # assistant: the headless reads load these alone
   tracker:
-    mcpServer: ""                              # tracker: the name `claude mcp list` gives your tracker's connector; blank judges none
+    mode: "off"                                # tracker: off, take, close or both; required, take starts a task on each item ready for one
+    mcpServer: ""                            # tracker: the name `claude mcp list` gives your tracker's connector; blank judges none
     assignee: ${JAGT_TRACKER_USER:}            # tracker: the tracker user whose items `take` starts
     criteriaField: ""                          # tracker: the tracker field holding acceptance criteria when it is no part of the description; blank reads none
     events: {}                                 # tracker: per event (taken, requestOpened, deployed, stopped, done) a transition, a comment and a mode, draft (waits for approve-post) or post; none by default

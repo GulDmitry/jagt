@@ -14,6 +14,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceDecline;
 import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import java.time.Duration;
 import java.util.Optional;
@@ -22,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Reads the session's no-change reply to an acceptance round back to acceptance: it accepts, or
  * disputes. Once a round and a first dispute are behind, a reply is read once more; a second
- * dispute goes to the human, and nothing is read after it.
+ * dispute goes to the human where they keep {@code accept}, and nothing is read after it.
  */
 @RequiredArgsConstructor
 public class CheckerDeclineJob implements TaskJob {
@@ -94,7 +95,11 @@ public class CheckerDeclineJob implements TaskJob {
     AcceptanceDecline decline =
         answer.facts().orElse(AcceptanceDecline.failed(sha, answer.failure()));
     AcceptanceEnding ending =
-        outcomes.declined(taskId, decline, asked.get().ending() == AcceptanceEnding.DISPUTED);
+        outcomes.declined(
+            taskId,
+            decline,
+            asked.get().ending() == AcceptanceEnding.DISPUTED,
+            settings.config().load().arbiter().kept().contains(MasterRight.ACCEPT.id()));
     records.put(taskId, asked.get().digest(), sha, ending, asked.get().url());
     return JobOutcome.of(answer);
   }

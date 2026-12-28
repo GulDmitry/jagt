@@ -2,10 +2,8 @@ package dev.jagt.orchestrator.capability.done;
 
 import static dev.jagt.orchestrator.service.TestConfigServiceBuilder.configService;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.nio.file.Files;
@@ -28,7 +26,7 @@ class ArchivedTranscriptsTest {
         configService()
             .withRoot(root)
             .withYaml("orchestrator:\n  archive:\n    retentionDays: 30\n")
-            .build(mock(AgentTranscript.class));
+            .build();
     transcripts = new ArchivedTranscripts(config);
     snapshot = Files.createDirectories(root.resolve("archive/261028-101530-ABC-42"));
   }

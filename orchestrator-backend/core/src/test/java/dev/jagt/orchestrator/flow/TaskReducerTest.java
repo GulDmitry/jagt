@@ -483,7 +483,7 @@ class TaskReducerTest {
               .withWork(w ->
                   w.withStop(
                       new TaskStop(
-                          TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)))
+                          TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null, null)))
               .withRound(r ->
                   r.withTrail(
                       RoundTrail.none()
@@ -506,7 +506,12 @@ class TaskReducerTest {
               .withWork(w ->
                   w.withStop(
                       new TaskStop(
-                          TaskStop.Trigger.SHIPS, 2, "4 ships", "https://host/mr/571", null)));
+                          TaskStop.Trigger.SHIPS,
+                          2,
+                          "4 ships",
+                          "https://host/mr/571",
+                          null,
+                          null)));
 
       TaskState again =
           STOPS.relinked(

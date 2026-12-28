@@ -9,6 +9,7 @@ import dev.jagt.orchestrator.service.master.MasterReaction.Reaction;
 import dev.jagt.orchestrator.service.master.MasterReaction.Stage;
 import dev.jagt.orchestrator.service.master.MasterReaction.Standing;
 import dev.jagt.orchestrator.service.master.MasterReaction.Withheld;
+import dev.jagt.orchestrator.task.master.MasterRight;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -28,8 +29,8 @@ class MasterReactionAskedTest {
   @ParameterizedTest
   @EnumSource(
       value = Withheld.class,
-      names = {"PERMISSION", "NO_TEXT", "REPOSITORY", "PLAN_GATE"})
-  void leavesQuestionNoProseAnswerSettlesToTheHuman(Withheld withheld) {
+      names = {"REPOSITORY", "PLAN_GATE"})
+  void leavesQuestionAnotherRightHoldsToTheHuman(Withheld withheld) {
     Standing standing = new Standing(false, true, false, withheld, 0);
 
     Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.ROUND, ALL, standing);
@@ -38,13 +39,24 @@ class MasterReactionAskedTest {
   }
 
   @Test
-  void namesThePermissionOnlyTheHumanGrantsWhereQuestionAsksForOne() {
+  void stopsUnownedNamingTheAnswerRightWhereQuestionHasNoText() {
+    Standing standing = new Standing(false, true, false, Withheld.NO_TEXT, 0);
+
+    Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.ROUND, ALL, standing);
+
+    assertThat(reaction)
+        .isEqualTo(new Reaction.StopUnowned(MasterRight.ANSWER, "a question with no text"));
+  }
+
+  @Test
+  void stopsUnownedNamingTheAnswerRightWhereQuestionAsksForPermission() {
     Standing standing = new Standing(false, true, false, Withheld.PERMISSION, 0);
 
     Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.ROUND, ALL, standing);
 
     assertThat(reaction)
-        .isEqualTo(new Reaction.LeaveToHuman(Cause.WITHHELD, "a permission only the human grants"));
+        .isEqualTo(
+            new Reaction.StopUnowned(MasterRight.ANSWER, "a permission only the human grants"));
   }
 
   @Test
@@ -91,13 +103,13 @@ class MasterReactionAskedTest {
   }
 
   @Test
-  void leavesQuestionToTheHumanAtTheNinthAnswerOverOneTree() {
+  void stopsUnownedNamingTheAnswerRightAtTheNinthAnswerOverOneTree() {
     Standing standing = new Standing(false, true, false, Withheld.NONE, 9);
 
     Reaction reaction = MasterReaction.react(Heard.ASKED, Stage.ROUND, ALL, standing);
 
     assertThat(reaction)
         .isEqualTo(
-            new Reaction.LeaveToHuman(Cause.RUNAWAY, "answers over a tree nothing changed in"));
+            new Reaction.StopUnowned(MasterRight.ANSWER, "answers over a tree nothing changed in"));
   }
 }

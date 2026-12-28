@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.service;
 
+import dev.jagt.orchestrator.flow.StandInStatuses;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.view.RoundState;
 import dev.jagt.orchestrator.protocol.Violation;
 import dev.jagt.orchestrator.protocol.plan.PlanCriteria;
@@ -117,7 +119,30 @@ public class HandBack {
         .toList();
   }
 
-  public boolean arbiterReads(TaskStatus status) {
-    return configService.load().arbiter().profile().headedFor(status);
+  public Reader reader(TaskStatus status) {
+    Arbiter.Profile profile = configService.load().arbiter().profile();
+    if (profile.headedFor(status)) {
+      return Reader.ARBITER;
+    }
+    return profile.running() && StandInStatuses.headedForTheArbiter(status)
+        ? Reader.HUMAN
+        : Reader.NONE;
+  }
+
+  /** Who reads a round handed back at a status: the arbiter, the human keeping review, or none. */
+  public enum Reader {
+    ARBITER("the arbiter"),
+    HUMAN("the human (roles." + Arbiter.ID + ".mine keeps review)"),
+    NONE("");
+
+    private final String named;
+
+    Reader(String named) {
+      this.named = named;
+    }
+
+    public String named() {
+      return named;
+    }
   }
 }

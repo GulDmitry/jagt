@@ -13,6 +13,9 @@ import dev.jagt.orchestrator.task.turn.AgentReport;
  */
 public final class MasterReaction {
 
+  /** Why the Master stops answering a question no answer of its own has moved on. */
+  public static final String RUNAWAY = "answers over a tree nothing changed in";
+
   private MasterReaction() {}
 
   public static Reaction react(Heard heard, Stage stage, Holder holder, Standing standing) {
@@ -43,6 +46,13 @@ public final class MasterReaction {
   /** Whether the human gave the Master the answer right. */
   public static boolean answers(ConfigFile.ArbiterConfig config) {
     return config.may(MasterRight.ANSWER);
+  }
+
+  /** A ready ship held on drafts no human keeps waits on no one, so the task stops. */
+  public static Reaction notShipped(ShipResult result, ConfigFile.ArbiterConfig config) {
+    return result == ShipResult.DRAFTS_HELD && config.may(MasterRight.REPLY)
+        ? new Reaction.StopUnowned(MasterRight.REPLY, result.cause())
+        : new Reaction.Wait();
   }
 
   /** A ship is tried again on the same verdict until it ships: what makes it due changes. */
@@ -85,14 +95,17 @@ public final class MasterReaction {
     if (!standing.readable() || !holder.answers() || standing.settled()) {
       return new Reaction.Wait();
     }
-    if (standing.withheld() != Withheld.NONE) {
+    if (standing.withheld().owned()) {
       return new Reaction.LeaveToHuman(Cause.WITHHELD, standing.withheld().cause());
+    }
+    if (standing.withheld() != Withheld.NONE) {
+      return new Reaction.StopUnowned(MasterRight.ANSWER, standing.withheld().cause());
     }
     if (stage == Stage.PLAN) {
       return new Reaction.Wait();
     }
     if (standing.answersOverTree() >= MasterDecisions.RUNAWAY) {
-      return new Reaction.LeaveToHuman(Cause.RUNAWAY, Cause.RUNAWAY.text());
+      return new Reaction.StopUnowned(MasterRight.ANSWER, RUNAWAY);
     }
     return new Reaction.Ask(standing.answersOverTree() >= MasterDecisions.ANSWERS_PER_TREE);
   }
@@ -156,6 +169,14 @@ public final class MasterReaction {
       return cause;
     }
 
+    /**
+     * A question someone holds: a repository the repo right attaches, a plan-gate question the
+     * scope right keeps.
+     */
+    public boolean owned() {
+      return this == REPOSITORY || this == PLAN_GATE;
+    }
+
     public static Withheld of(TaskState task, ConfigFile.ArbiterConfig config) {
       if (task.standing().report() == AgentReport.PERMISSION) {
         return PERMISSION;
@@ -191,8 +212,7 @@ public final class MasterReaction {
     UNREAD_ROUND("jagt could not read the round"),
     SHIP_KEPT("shipping is the human's"),
     PLAN_KEPT("the plan's approval is the human's"),
-    WITHHELD("a question no answer settles"),
-    RUNAWAY("answers over a tree nothing changed in");
+    WITHHELD("a question no answer settles");
 
     private final String text;
 
@@ -220,6 +240,9 @@ public final class MasterReaction {
 
     /** Nothing moves: the verdict is recorded and the move is the human's. */
     record LeaveToHuman(Cause cause, String reason) implements Reaction {}
+
+    /** Nothing moves and the task stops: the human keeps no {@code right} to take the step. */
+    record StopUnowned(MasterRight right, String reason) implements Reaction {}
 
     /** A question goes to its answerer; {@code stuck} tells it the approach must change. */
     record Ask(boolean stuck) implements Reaction {}

@@ -88,7 +88,7 @@ public final class Reconciliations {
             ? new Decision.Stay()
             : decision;
     reconciled.set(new Reconciled(Optional.empty(), taken, reading.stuck()));
-    return reducer.standing().attempted(counted, taken, now);
+    return taken.attemptedOn(counted, now);
   }
 
   private static @Nullable String line(TaskStatus to, TaskState task) {

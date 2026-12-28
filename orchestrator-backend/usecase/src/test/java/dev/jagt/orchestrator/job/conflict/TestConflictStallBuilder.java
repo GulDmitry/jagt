@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.presence.DowntimeRecord;
 import java.time.Clock;
+import java.util.List;
 import lombok.With;
 
 @With
@@ -17,7 +18,7 @@ public record TestConflictStallBuilder(String masterMode) {
 
   public ConfigFile config() {
     return ConfigFile.defaults()
-        .withArbiter(new ConfigFile.ArbiterConfig(masterMode, null, null, null, null));
+        .withArbiter(new ConfigFile.ArbiterConfig(masterMode, null, null, List.of(), null));
   }
 
   public ConflictStall build(

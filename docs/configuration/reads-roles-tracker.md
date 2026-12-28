@@ -39,21 +39,25 @@ orchestrator:
   # and your own MCP for logins. A checker's own options live in its folder, roles/<id>/role.yml; here it is on or off.
   roles:
     # master:               # the arbiter: an unattended reviewer that reads what a task produced before you do.
-    #                       # It acts unless you choose otherwise; what each mode does and costs: docs/usage.md#the-master.
+    #                       # What each mode does and costs: docs/usage.md#the-master.
       # mode: act              # off | judge (reads and writes what it found) | act (also presses the button).
-                               # Unset: act where the agent CLI lets jagt read what you typed (Claude), else off.
+                               # Required: unset or blank refuses the start; quote "off", YAML reads it bare as false.
                                # Three tasks in a row act moved ending badly stop it until you press `act stopped`.
       # brief: roles/master/brief.md # what it judges by: copy roles/master/brief.md.dist to this name and edit it. Relative
                                # to this file. Unset and not copied, the shipped .dist; named and missing, refused
       # model: fable           # reading is the cheap half, so it can run a heavier model than the work does;
                                # blank inherits the agent CLI's. One run per role of the brief, per round;
                                # a `model` column in the brief's role table overrides it for that role
-      # mine: [scope, plan, replan, deploy, revert]  # steps and verbs that stay YOURS in `act`: ship, deploy + revert (together), reply,
-                               # answer, scope (a question before the plan), plan (a task's first), replan (every later one), repo,
-                               # lift, review (a handed-back round; the Master reads plans only), or any other verb id (done, trust, pause,
-                               # remove-repo, a command).
-                               # Unset: [scope, plan, replan, deploy, revert]; [] hands the Master every verb. Anything not listed the Master may do;
-                               # a plan you opened in `plan` mode is always yours
+      # mine: [scope, plan, replan, deploy, revert]  # every step that waits on YOU, one list every role reads: ship, deploy + revert
+                               # (together), reply, answer, scope (a question before the plan), plan (a task's first), replan (every later
+                               # one), repo, lift, review (you pass code review; the Master reads plans only), approve (a request where
+                               # `deploy.requireApproval` holds), done (closing a deployed task), merge (jagt's own requests outside a task),
+                               # accept (an acceptance verdict disputed twice), or any other verb id (trust, pause, remove-repo, a command).
+                               # Required: unset refuses the start; [] hands the Master every verb. Anything not listed the Master may do;
+                               # a plan you opened in `plan` mode is always yours. Where the Master cannot take a step mine does not keep,
+                               # the task stops `UNOWNED` naming the right, routed as `stopped-unowned`
+                               # `reply` keeps replies to people yours (it replaces the retired `codeReview.repliesToPeopleUnasked`);
+                               # `approve` is required where `deploy.requireApproval` is true, `lift` where `usageLimits.wakeOnReset` is false
     acceptance:             # checks a deployed change against its ticket on a running environment
       enabled: false        # off: the session checks its own deploy
                             # everything else, environments, model and runner, lives in roles/acceptance/role.yml,
@@ -89,7 +93,7 @@ orchestrator:
   # confirmed, read off `finished.jsonl`, so it never learns from a guess of its own. With one repository configured there is
   # nothing to choose and nothing is asked.
   tracker:
-    mode: off             # off | take | close | both
+    mode: "off"           # off | take | close | both. Required: unset or blank refuses the start
     workflow: none        # none | jira | file. Read at startup, unlike everything beside it here
     mcpServer: ""         # the name `claude mcp list` gives the connector of your tracker; blank judges none, so no server marks the board in advance
     file: ""              # `file`: the Markdown checklist jagt reads itself, `- [ ] **ABC-42 — Title**`; `[ ]` is `open`, `[x]` `done`

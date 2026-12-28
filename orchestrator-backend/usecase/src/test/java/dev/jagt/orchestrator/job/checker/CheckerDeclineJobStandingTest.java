@@ -64,7 +64,7 @@ class CheckerDeclineJobStandingTest {
   void keepsWhatAcceptanceMadeOfTheDeclineAsTheRecordOfTheDeploy() {
     AcceptanceDecline accepted = new AcceptanceDecline("proj@0123456789abcdef", "", "");
     when(world.reader().decline(any(), any(), any(), any())).thenReturn(answer().of(accepted));
-    when(world.outcomes().declined("ABC-42", accepted, false))
+    when(world.outcomes().declined("ABC-42", accepted, false, true))
         .thenReturn(AcceptanceEnding.DECLINED);
     world.records().put("ABC-42", "digest", "proj@0123456789abcdef", AcceptanceEnding.NOT_MET, "");
 

@@ -22,6 +22,7 @@ job dev.jagt.orchestrator.job.master.MasterDeployJob
 job dev.jagt.orchestrator.job.master.MasterRepoJob
 job dev.jagt.orchestrator.job.master.MasterStopJob
 job dev.jagt.orchestrator.job.merged.MergedReadJob
+job dev.jagt.orchestrator.job.question.MasterQuestionJob
 job dev.jagt.orchestrator.job.reconcile.ReconcileJob
 job dev.jagt.orchestrator.job.refine.RefineJob
 job dev.jagt.orchestrator.job.review.AutoReviewScheduler
@@ -42,7 +43,6 @@ job dev.jagt.orchestrator.job.tracker.TicketPrefetchJob
 job dev.jagt.orchestrator.job.tracker.event.TrackerPostJob
 job dev.jagt.orchestrator.job.triage.StopTriageJob
 job dev.jagt.orchestrator.job.usage.UsageLimitsJob
-job dev.jagt.orchestrator.job.verdict.MasterAnswerJob
 job dev.jagt.orchestrator.job.verdict.MasterReviewJob
 listener dev.jagt.orchestrator.adapter.ProcessRunner$Lifecycle.closes()
 listener dev.jagt.orchestrator.adapter.herdr.events.HerdrEvents.follow(dev.jagt.orchestrator.adapter.herdr.events.HerdrServerUp)

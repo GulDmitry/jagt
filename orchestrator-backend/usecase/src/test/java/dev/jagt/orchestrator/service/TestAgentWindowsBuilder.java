@@ -28,10 +28,7 @@ public record TestAgentWindowsBuilder() {
 
   public AgentWindows overRoot(SessionHostModel host, Path root, StateService state)
       throws IOException {
-    return over(
-        host,
-        TestConfigServiceBuilder.configService().withRoot(root).build(host.roles().transcript()),
-        state);
+    return over(host, TestConfigServiceBuilder.configService().withRoot(root).build(), state);
   }
 
   public AgentWindows over(SessionHostModel host, ConfigService config, StateService state) {

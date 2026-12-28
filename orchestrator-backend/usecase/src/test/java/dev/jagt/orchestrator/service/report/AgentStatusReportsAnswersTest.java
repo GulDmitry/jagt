@@ -40,7 +40,8 @@ class AgentStatusReportsAnswersTest {
   private final TaskState inProgress = aliasedTask("proj", "/wt", TaskStatus.IN_PROGRESS).build();
 
   private final ConfigFile.ArbiterConfig actMaster =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+      new ConfigFile.ArbiterConfig(
+          "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
 
   @TempDir private Path root;
 

@@ -3,7 +3,6 @@ package dev.jagt.orchestrator.startup.config;
 import static dev.jagt.orchestrator.startup.StartupConfigWorldModel.startupConfig;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.HostMachine;
 import dev.jagt.orchestrator.port.terminal.TaskWindows;
 import dev.jagt.orchestrator.startup.StartupConfigWorldModel;
@@ -20,7 +19,7 @@ public final class ConfigCheckWorldModel {
     StartupConfigWorldModel config = startupConfig().withRoot(root);
     check =
         new ConfigCheck(
-            config.build(mock(AgentTranscript.class)),
+            config.build(),
             config.paths(),
             sessions,
             new WorkingDirHost(root),

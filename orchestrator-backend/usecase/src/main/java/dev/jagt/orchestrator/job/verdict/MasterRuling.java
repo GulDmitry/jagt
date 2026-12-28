@@ -29,7 +29,7 @@ public class MasterRuling {
     return switch (reaction) {
       case Reaction.Press press -> press.verb() == Reaction.Verb.APPROVE_PLAN;
       case Reaction.LeaveToHuman left -> left.cause() == MasterReaction.Cause.PLAN_KEPT;
-      case Reaction.Wait _, Reaction.Return _, Reaction.Ask _ -> false;
+      case Reaction.Wait _, Reaction.Return _, Reaction.Ask _, Reaction.StopUnowned _ -> false;
       case null -> throw new IllegalStateException("no reaction to the verdict");
     };
   }

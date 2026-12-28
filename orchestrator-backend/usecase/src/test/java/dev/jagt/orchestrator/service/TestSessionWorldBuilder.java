@@ -46,8 +46,7 @@ public record TestSessionWorldBuilder(
     SessionRoles roles = sessionRoles().withRunning(host.roles()).build();
     CarriedBlock carried = carriedBlock().build(host.changes(), host.roles().transcript());
     InstructionWriter writer = instructionWriter().build(state, carried, new FakeClock());
-    ConfigService config =
-        configService().withRoot(root).withYaml(yaml).build(host.roles().transcript());
+    ConfigService config = configService().withRoot(root).withYaml(yaml).build();
     AgentWindows windows =
         windowsAs.apply(
             agentWindows()

@@ -10,7 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.adapter.FakeProcesses;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Layout;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.host.layout.MarkerPaths;
@@ -36,9 +35,7 @@ class FlowsRunnerTest {
 
     List<FlowResult> results =
         new FlowsRunner(
-                acceptanceRoleSettings()
-                    .withRoot(root)
-                    .build(mock(AgentTranscript.class), mock(ActStops.class)),
+                acceptanceRoleSettings().withRoot(root).build(mock(ActStops.class)),
                 new PlaywrightRunner(processes),
                 new FlowsSetup(processes, new MarkerPaths(new Layout(root, null))))
             .run(role, root, List.of("AC-1", "AC-2"), "https://alpha.test");
@@ -56,10 +53,7 @@ class FlowsRunnerTest {
   void everyFlowIsUnprovableAndTheFlowsCommandDoesNotRunWhenTheSetupFails(
       @TempDir Path root, @TempDir Path flowsDir) throws Exception {
     FakeProcesses processes = new FakeProcesses();
-    RoleKits kits =
-        acceptanceRoleSettings()
-            .withRoot(root)
-            .build(mock(AgentTranscript.class), mock(ActStops.class));
+    RoleKits kits = acceptanceRoleSettings().withRoot(root).build(mock(ActStops.class));
     Files.writeString(
         root.resolve("roles/acceptance/role.yml"),
         "flows: {driver: playwright, path: "
@@ -89,10 +83,7 @@ class FlowsRunnerTest {
         new FakeProcesses()
             .answering(new Processes.Result(0, "", ""), "ci")
             .answering(new Processes.Result(0, "{\"suites\":[]}", ""), "--reporter=json");
-    RoleKits kits =
-        acceptanceRoleSettings()
-            .withRoot(root)
-            .build(mock(AgentTranscript.class), mock(ActStops.class));
+    RoleKits kits = acceptanceRoleSettings().withRoot(root).build(mock(ActStops.class));
     Files.writeString(
         root.resolve("roles/acceptance/role.yml"),
         "flows: {driver: playwright, path: "

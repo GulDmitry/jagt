@@ -21,7 +21,6 @@ import dev.jagt.orchestrator.service.review.ReviewRound;
 import dev.jagt.orchestrator.service.round.RoundOutcome;
 import dev.jagt.orchestrator.service.round.RoundRecord;
 import dev.jagt.orchestrator.service.stop.TaskStops;
-import dev.jagt.orchestrator.testing.FakeAgentRuntime;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -87,7 +86,7 @@ final class FaultServicesModel {
                   + "    proj: { path: "
                   + root
                   + ", baseBranch: origin/main }\n")
-          .build(new FakeAgentRuntime(root.resolve("session.log")));
+          .build();
     } catch (IOException e) {
       throw new UncheckedIOException("cannot write the config under " + root, e);
     }

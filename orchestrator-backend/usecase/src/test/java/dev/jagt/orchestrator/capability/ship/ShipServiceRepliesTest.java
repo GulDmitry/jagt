@@ -56,8 +56,7 @@ class ShipServiceRepliesTest {
   @Test
   void opensEachPostedReplyWithTheAiLineWhereTheMasterMayPostToPeople() {
     ConfigFile config =
-        ConfigFile.defaults()
-            .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, true, null));
+        ConfigFile.defaults().withCodeReview(ConfigFile.CodeReviewConfig.defaults());
 
     String step = ShipReplies.step(config, true);
 
@@ -65,10 +64,10 @@ class ShipServiceRepliesTest {
   }
 
   @Test
-  void opensEachPostedReplyWithTheAiLineWhereRepliesToPeopleAreNotUnasked() {
+  void opensEachPostedReplyWithTheAiLineWherePersonRepliesWaitForTheHuman() {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(new ConfigFile.CodeReviewConfig(null, true, null, false, null));
+            .withCodeReview(ConfigFile.CodeReviewConfig.defaults().withPostReviewReplies(true));
 
     String step = ShipReplies.step(config, false);
 

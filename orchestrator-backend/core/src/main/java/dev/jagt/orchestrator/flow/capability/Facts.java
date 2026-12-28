@@ -33,13 +33,13 @@ public record Facts(
   }
 
   /**
-   * The stop standing is a failure repeated and the session's ladder has a model above the one it
-   * runs on: its lift starts the session on that model.
+   * The stop standing lifts as a failure repeated and the session's ladder has a model above the
+   * one it runs on: its lift starts the session on that model.
    */
   public static boolean liftsOnNextTier(TaskState task) {
     TaskStop stop = task.work().stop();
     return stop != null
-        && stop.trigger() == TaskStop.Trigger.UNCHANGED_FAILURE
+        && stop.liftsAs() == TaskStop.Trigger.UNCHANGED_FAILURE
         && task.work().tier() != null
         && task.work().tier().higher();
   }

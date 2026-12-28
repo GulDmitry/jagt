@@ -22,6 +22,7 @@ public final class MasterStopKinds {
               StopKind.DEPLOY_READ, false,
               StopKind.INPUT_READ, false,
               StopKind.VERIFY_READ, false,
+              StopKind.OWNED, false,
               StopKind.PAUSE, false));
 
   private MasterStopKinds() {}

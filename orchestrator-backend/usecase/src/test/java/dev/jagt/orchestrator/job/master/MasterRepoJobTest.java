@@ -33,7 +33,8 @@ class MasterRepoJobTest {
   private final MasterPress press = mock(MasterPress.class);
   private final MasterRepoJob job = new MasterRepoJob(state, config, press, new TurnMarks(state));
   private final ConfigFile.ArbiterConfig acting =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+      new ConfigFile.ArbiterConfig(
+          "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
   private final TaskState asking =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.IN_PROGRESS)
           .standing(sb -> sb.message("needs the registry").report(AgentReport.QUESTION))

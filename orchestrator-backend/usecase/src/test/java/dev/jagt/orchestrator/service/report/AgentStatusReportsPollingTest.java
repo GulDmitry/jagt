@@ -153,7 +153,8 @@ class AgentStatusReportsPollingTest {
             .ticket(tb -> tb.alias("a1"))
             .work(wb ->
                 wb.stop(
-                    new TaskStop(TaskStop.Trigger.SHIPS, 1_000, "4 ships", "http://mr/1", null)))
+                    new TaskStop(
+                        TaskStop.Trigger.SHIPS, 1_000, "4 ships", "http://mr/1", null, null)))
             .build());
     when(configService.load()).thenReturn(ConfigFile.defaults());
 

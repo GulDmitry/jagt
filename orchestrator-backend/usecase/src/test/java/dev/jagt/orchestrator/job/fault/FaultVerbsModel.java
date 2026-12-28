@@ -10,6 +10,7 @@ import dev.jagt.orchestrator.capability.deploy.RevertService;
 import dev.jagt.orchestrator.capability.stop.PauseCapability;
 import dev.jagt.orchestrator.flow.capability.TaskCapability;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.git.TrustedGitState;
 import dev.jagt.orchestrator.service.plan.PlanApproval;
@@ -17,6 +18,7 @@ import dev.jagt.orchestrator.service.review.ReviewSweepService;
 import dev.jagt.orchestrator.service.stop.TaskStops;
 import dev.jagt.orchestrator.service.turn.StepRelay;
 import dev.jagt.orchestrator.service.turn.StepStanding;
+import dev.jagt.orchestrator.testing.FakeClock;
 import java.util.List;
 import java.util.stream.Stream;
 import org.mockito.Mockito;
@@ -44,7 +46,7 @@ final class FaultVerbsModel {
     List<TaskCapability> own =
         List.of(
             new CodeCapability(codeLauncher),
-            new RevertCapability(revertService),
+            new RevertCapability(revertService, config, new OwedStops(state, new FakeClock())),
             new PlanCapability(planApproval),
             new PauseCapability(stops),
             new SweepCapability(sweeps),

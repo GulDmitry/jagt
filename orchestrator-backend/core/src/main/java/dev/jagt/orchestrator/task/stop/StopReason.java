@@ -12,7 +12,8 @@ public enum StopReason {
   BUDGET,
   PROTECTED_PATH,
   LOOP,
-  INFRA;
+  INFRA,
+  UNOWNED;
 
   private static final Map<Trigger, StopReason> OF_TRIGGER =
       Map.ofEntries(
@@ -25,7 +26,8 @@ public enum StopReason {
           Map.entry(Trigger.PACE, LOOP),
           Map.entry(Trigger.UNCHANGED_FAILURE, LOOP),
           Map.entry(Trigger.FRESH_STARTS, LOOP),
-          Map.entry(Trigger.INFRA, INFRA));
+          Map.entry(Trigger.INFRA, INFRA),
+          Map.entry(Trigger.UNOWNED, UNOWNED));
 
   public static Optional<StopReason> of(Trigger trigger) {
     return Optional.ofNullable(OF_TRIGGER.get(trigger));

@@ -12,7 +12,6 @@ import dev.jagt.orchestrator.flow.Composition;
 import dev.jagt.orchestrator.flow.TaskChart;
 import dev.jagt.orchestrator.flow.role.CheckerRole;
 import dev.jagt.orchestrator.flow.role.Roles;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -28,7 +27,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 class RoleCheckStartupTest {
 
-  private final AgentTranscript agents = mock(AgentTranscript.class);
   private final ActStops actStops = mock(ActStops.class);
   private final Checkers checkers = new Checkers(new TaskChart(Composition.builtIn()));
 
@@ -61,7 +59,6 @@ class RoleCheckStartupTest {
             roles,
             new ConfigService(
                 new ConfigSource(paths, new FakeConfigInputs()),
-                agents,
                 actStops,
                 checkers,
                 new KeptNumbers(new ReachLedger())));
@@ -166,7 +163,6 @@ class RoleCheckStartupTest {
             new InstalledRoles(paths),
             new ConfigService(
                 new ConfigSource(paths, new FakeConfigInputs()),
-                agents,
                 actStops,
                 checkers,
                 new KeptNumbers(new ReachLedger())));
@@ -193,7 +189,6 @@ class RoleCheckStartupTest {
     ConfigService config =
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
-            agents,
             actStops,
             checkers,
             new KeptNumbers(new ReachLedger()));

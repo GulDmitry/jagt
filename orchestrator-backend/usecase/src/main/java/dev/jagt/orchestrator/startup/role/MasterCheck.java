@@ -1,11 +1,13 @@
 package dev.jagt.orchestrator.startup.role;
 
+import dev.jagt.orchestrator.config.UsageLimitsProperties;
 import dev.jagt.orchestrator.port.agent.AgentRuntime;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.port.host.StartupCheck;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.master.MasterBriefs;
+import dev.jagt.orchestrator.task.launch.TrackerMode;
 import dev.jagt.orchestrator.task.master.MasterMode;
 import dev.jagt.orchestrator.task.master.MasterRight;
 import java.nio.file.Files;
@@ -13,11 +15,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * The Master acts unless a human chose otherwise. What it judges lives in a file rather than in a
- * session, so a mode that names no readable one would run a reviewer with no standards.
+ * The Master runs as the human wrote it, mode and kept steps both. What it judges lives in a file
+ * rather than in a session, so a mode that names no readable one would run a reviewer with no
+ * standards.
  */
 @Component
 @RequiredArgsConstructor
@@ -29,6 +33,7 @@ public class MasterCheck implements StartupCheck {
   private final ConfigService configService;
   private final MasterBriefs briefs;
   private final AgentRuntime agentRuntime;
+  private final UsageLimitsProperties usageLimits;
 
   @Override
   public List<Problem> problems() {
@@ -36,6 +41,7 @@ public class MasterCheck implements StartupCheck {
     ConfigFile.ArbiterConfig master = config.arbiter();
     List<Problem> problems = new ArrayList<>();
     boolean written = master.mode() != null && !master.mode().isBlank();
+    refuseUnset(config, problems);
     if (written && MasterMode.of(master.mode()).isEmpty()) {
       problems.add(
           new Problem(
@@ -66,6 +72,7 @@ public class MasterCheck implements StartupCheck {
     }
     if (master.modeOrDefault() == MasterMode.ACT) {
       refuseHalfAutomatedLoop(config, master, problems);
+      refuseUnnamedWaits(config, master, problems);
     }
     Path brief = briefs.file(master);
     if (!Files.isRegularFile(brief)) {
@@ -78,6 +85,63 @@ public class MasterCheck implements StartupCheck {
                   + " you"));
     }
     return List.copyOf(problems);
+  }
+
+  /**
+   * Every hand-off to a human is a choice written down, so no such key has a default; a blank mode
+   * is none, as YAML reads an unquoted {@code off}.
+   */
+  private static void refuseUnset(ConfigFile config, List<Problem> problems) {
+    ConfigFile.ArbiterConfig master = config.arbiter();
+    if (blank(config.tracker().mode())) {
+      problems.add(
+          new Problem(
+              "orchestrator.tracker.mode",
+              "orchestrator.tracker.mode: unset or blank — write one of "
+                  + TrackerMode.ids()
+                  + ", \"off\" quoted"));
+    }
+    if (blank(master.mode())) {
+      problems.add(
+          new Problem(
+              MODE,
+              "orchestrator.roles.master.mode: unset or blank — write one of "
+                  + MasterMode.ids()
+                  + ", \"off\" quoted"));
+    }
+    if (master.mine() == null) {
+      problems.add(
+          new Problem(
+              MINE,
+              "orchestrator.roles.master.mine: unset — list the steps you keep from "
+                  + MasterRight.ids()
+                  + ", [] for none"));
+    }
+  }
+
+  /** In act, a step only a human can take waits on one only where mine names its right. */
+  private static boolean blank(@Nullable String mode) {
+    return mode == null || mode.isBlank();
+  }
+
+  private void refuseUnnamedWaits(
+      ConfigFile config, ConfigFile.ArbiterConfig master, List<Problem> problems) {
+    if (config.deploy().requireApprovalOrDefault() && master.may(MasterRight.APPROVE)) {
+      problems.add(
+          new Problem(
+              "orchestrator.deploy.requireApproval",
+              "orchestrator.deploy.requireApproval: true waits on a human's approval the"
+                  + " Master cannot give — keep `approve` in orchestrator.roles.master.mine, or"
+                  + " set it false"));
+    }
+    if (usageLimits.enabled() && !usageLimits.wakes() && master.may(MasterRight.LIFT)) {
+      problems.add(
+          new Problem(
+              "orchestrator.usage-limits.wake-on-reset",
+              "orchestrator.usage-limits.wake-on-reset: false leaves a usage-limit stop for a"
+                  + " human's lift — keep `lift` in orchestrator.roles.master.mine, or set it"
+                  + " true"));
+    }
   }
 
   /**

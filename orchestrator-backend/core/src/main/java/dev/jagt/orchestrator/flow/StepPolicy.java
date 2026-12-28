@@ -32,7 +32,8 @@ public record StepPolicy(
     FRESH_STARTS,
     WAIT,
     NOT_REPRODUCIBLE,
-    PROTECTED_PATH;
+    PROTECTED_PATH,
+    UNOWNED;
 
     public TaskStop.Trigger trigger() {
       return TaskStop.Trigger.valueOf(name());

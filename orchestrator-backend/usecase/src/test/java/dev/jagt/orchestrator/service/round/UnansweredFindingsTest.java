@@ -66,7 +66,7 @@ class UnansweredFindingsTest {
             .build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.empty());
-    when(settings.load()).thenReturn(CodeReviewSettings.Settings.defaults());
+    when(settings.holdsTheUnreadShip()).thenReturn(true);
     when(changes.reviewKey(task)).thenReturn("t1");
 
     assertThat(findings.awaiting("ABC-42"))
@@ -77,7 +77,7 @@ class UnansweredFindingsTest {
   void namesTheReadTheShipWaitsFor() {
     TaskState task = TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
-    when(settings.load()).thenReturn(CodeReviewSettings.Settings.defaults());
+    when(settings.holdsTheUnreadShip()).thenReturn(true);
     when(changes.reviewKey(task)).thenReturn("t1");
 
     assertThat(findings.awaiting("ABC-42"))
@@ -92,12 +92,11 @@ class UnansweredFindingsTest {
     "IN_PROGRESS, false, true, false"
   })
   void declinesTheShipUntilTheLedgerSaysTheCurrentTreeMayShip(
-      TaskStatus status, boolean mayShip, boolean enabled, boolean declined) {
+      TaskStatus status, boolean mayShip, boolean holds, boolean declined) {
     TaskState task = TaskStateBuilder.of("proj", "/wt", status).build();
     when(state.task("ABC-42")).thenReturn(Optional.of(task));
     when(handBackDue.unanswered(task)).thenReturn(Optional.empty());
-    when(settings.load())
-        .thenReturn(new CodeReviewSettings.Settings(enabled, false, 5000, 1.0, false));
+    when(settings.holdsTheUnreadShip()).thenReturn(holds);
     when(changes.reviewKey(task)).thenReturn("t1");
     when(readiness.mayShip("ABC-42", "t1")).thenReturn(mayShip);
 

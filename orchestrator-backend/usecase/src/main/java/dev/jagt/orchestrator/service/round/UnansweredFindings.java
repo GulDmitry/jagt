@@ -46,7 +46,7 @@ public class UnansweredFindings {
   }
 
   private Optional<String> unread(String taskId, TaskState task) {
-    if (!PreShipRead.due(task) || !settings.load().enabled()) {
+    if (!PreShipRead.due(task) || !settings.holdsTheUnreadShip()) {
       return Optional.empty();
     }
     return readiness.mayShip(taskId, changes.reviewKey(task))

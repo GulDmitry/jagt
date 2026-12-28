@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.protocol.plan.PlanProbes;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.plan.StackOrder;
@@ -41,15 +40,16 @@ class HandBackTest {
 
   @ParameterizedTest
   @CsvSource({
-    "judge,none,REVIEW_PENDING,true",
-    "act,none,REVIEW_PENDING,true",
-    "off,none,REVIEW_PENDING,false",
-    "act,review,REVIEW_PENDING,false",
-    "act,review,VERIFYING,false",
-    "act,review,PLAN_PENDING,true"
+    "judge,none,REVIEW_PENDING,ARBITER",
+    "act,none,REVIEW_PENDING,ARBITER",
+    "off,none,REVIEW_PENDING,NONE",
+    "act,review,REVIEW_PENDING,HUMAN",
+    "act,review,VERIFYING,HUMAN",
+    "act,review,PLAN_PENDING,ARBITER",
+    "act,review,IN_PROGRESS,NONE"
   })
   void readsWhatTheMasterRunsOnAndMineDoesNotKeep(
-      String mode, String mine, TaskStatus status, boolean expected) {
+      String mode, String mine, TaskStatus status, HandBack.Reader expected) {
     ConfigService config = mock(ConfigService.class);
     when(config.load())
         .thenReturn(
@@ -59,7 +59,7 @@ class HandBackTest {
         new HandBack(
             mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));
 
-    assertThat(handBack.arbiterReads(status)).isEqualTo(expected);
+    assertThat(handBack.reader(status)).isEqualTo(expected);
   }
 
   @Test
@@ -256,10 +256,7 @@ class HandBackTest {
     @BeforeEach
     void readsAnEmptyProjectConfiguration() throws IOException {
       ConfigService config =
-          configService()
-              .withRoot(root)
-              .withYaml("orchestrator:\n  projects: {}\n")
-              .build(mock(AgentTranscript.class));
+          configService().withRoot(root).withYaml("orchestrator:\n  projects: {}\n").build();
       handBack =
           new HandBack(
               mock(WorktreeChanges.class), mock(Rounds.class), config, mock(StackOrder.class));

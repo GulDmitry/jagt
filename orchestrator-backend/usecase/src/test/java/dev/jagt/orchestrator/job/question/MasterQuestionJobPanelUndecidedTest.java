@@ -1,8 +1,8 @@
-package dev.jagt.orchestrator.job.verdict;
+package dev.jagt.orchestrator.job.question;
 
 import static dev.jagt.orchestrator.job.TestFlowReportsBuilder.flowReports;
 import static dev.jagt.orchestrator.job.TestMasterAnswerTaskBuilder.askingTask;
-import static dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder.masterAnswerJob;
+import static dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder.masterQuestionJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jagt.orchestrator.flow.FlowReports;
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
@@ -28,21 +29,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class MasterAnswerJobPanelUndecidedTest {
+class MasterQuestionJobPanelUndecidedTest {
 
   @TempDir private Path root;
 
   private PanelAnswer panel;
   private MasterAnswers answers;
   private StateService state;
-  private MasterAnswerJob job;
+  private MasterQuestionJob job;
 
   @BeforeEach
   void panelUndecided() {
     state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
-    job = masterAnswerJob().build(state, panel, answers);
+    job = masterQuestionJob().build(state, panel, answers);
     when(panel.answer(eq("ABC-1"), any(), anyString(), any(), anyBoolean()))
         .thenReturn(new PanelUndecided("the read returned no findings"));
   }
@@ -96,7 +97,8 @@ class MasterAnswerJobPanelUndecidedTest {
     job.run();
 
     verify(panel)
-        .answer("ABC-1", asking, "override the gate?", masterAnswerJob().config().arbiter(), true);
+        .answer(
+            "ABC-1", asking, "override the gate?", masterQuestionJob().config().arbiter(), true);
   }
 
   @Test

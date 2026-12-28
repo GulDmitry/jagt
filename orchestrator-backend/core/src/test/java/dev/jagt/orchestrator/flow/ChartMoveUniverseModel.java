@@ -4,6 +4,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +27,9 @@ final class ChartMoveUniverseModel {
           Map.entry(Map.class, List.<Object>of(Map.of())),
           Map.entry(List.class, List.<Object>of(List.of())),
           Map.entry(Set.class, List.<Object>of(Set.of())));
+
+  private static final Set<String> CHART_BLIND =
+      Set.of("TaskStop.request", "TaskStop.triage", "TaskStop.retypedFrom");
 
   private final List<String> roles;
   private final List<String> steps;
@@ -93,10 +97,12 @@ final class ChartMoveUniverseModel {
     List<List<Object>> values = new ArrayList<>();
     for (RecordComponent component : components) {
       values.add(
-          candidates(
-              component.getType(),
-              component.getAnnotatedType().isAnnotationPresent(Nullable.class),
-              component.getName()));
+          CHART_BLIND.contains(type.getSimpleName() + "." + component.getName())
+              ? Collections.singletonList(null)
+              : candidates(
+                  component.getType(),
+                  component.getAnnotatedType().isAnnotationPresent(Nullable.class),
+                  component.getName()));
     }
     if (values.stream().anyMatch(List::isEmpty)) {
       return List.of();

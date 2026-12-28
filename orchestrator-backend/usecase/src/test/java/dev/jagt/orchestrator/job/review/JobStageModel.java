@@ -75,7 +75,7 @@ record JobStageModel(Path root, Path sessionLog) {
     return "orchestrator:\n"
         + "  autoReview: { enabled: true }\n"
         + "  roles:\n"
-        + "    master: { mode: judge }\n"
+        + "    master: { mode: judge, mine: [] }\n"
         + "  projects:\n"
         + "    proj: { path: "
         + root

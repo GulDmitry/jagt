@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public record TestYourMoveJobBuilder(String mode, @Nullable List<String> mine) {
 
   public static TestYourMoveJobBuilder yourMoveJob() {
-    return new TestYourMoveJobBuilder("off", null);
+    return new TestYourMoveJobBuilder("off", List.of());
   }
 
   public ConfigFile config() {

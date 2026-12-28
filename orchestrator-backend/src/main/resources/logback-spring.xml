@@ -17,7 +17,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
             <pattern>%d{yyyy-MM-dd HH:mm:ssX, UTC} %level %msg %kvp%n</pattern>
         </encoder>
     </appender>
-    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswerJob"><appender-ref ref="ROLE_master"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterQuestionReplies"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="ROLE_master"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="ROLE_master"/></logger>
@@ -118,7 +118,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
             <maxFileSize>10MB</maxFileSize>
         </triggeringPolicy>
     </appender>
-    <logger name="dev.jagt.orchestrator.job.verdict.MasterAnswerJob"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterQuestionReplies"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.master.MasterStopJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterReviewJob"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.job.verdict.MasterVerdicts"><appender-ref ref="MASTER"/></logger>
@@ -138,7 +138,7 @@ archives. `LogFileRoll` rolls the backend log and the Master's into `.1` at star
     <logger name="dev.jagt.orchestrator.service.master.PanelPlan"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.PanelReview"><appender-ref ref="MASTER"/></logger>
     <logger name="dev.jagt.orchestrator.service.master.JagtJson"><appender-ref ref="MASTER"/></logger>
-    <logger name="dev.jagt.orchestrator.job.verdict.MasterAsker"><appender-ref ref="MASTER"/></logger>
+    <logger name="dev.jagt.orchestrator.job.question.MasterAsker"><appender-ref ref="MASTER"/></logger>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

@@ -1,7 +1,7 @@
-package dev.jagt.orchestrator.job.verdict;
+package dev.jagt.orchestrator.job.question;
 
 import static dev.jagt.orchestrator.job.TestMasterAnswerTaskBuilder.askingTask;
-import static dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder.masterAnswerJob;
+import static dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder.masterQuestionJob;
 import static dev.jagt.orchestrator.service.TestStateServiceBuilder.stateService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
@@ -29,21 +30,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class MasterAnswerJobLeftToHumanTest {
+class MasterQuestionJobLeftToHumanTest {
 
   @TempDir private Path root;
 
   private StateService state;
   private PanelAnswer panel;
   private MasterAnswers answers;
-  private MasterAnswerJob job;
+  private MasterQuestionJob job;
 
   @BeforeEach
   void setUp() {
     state = stateService().withRoot(root).build();
     panel = mock(PanelAnswer.class);
     answers = mock(MasterAnswers.class);
-    job = masterAnswerJob().build(state, panel, answers);
+    job = masterQuestionJob().build(state, panel, answers);
   }
 
   @Test
@@ -81,7 +82,7 @@ class MasterAnswerJobLeftToHumanTest {
             .withStatus(TaskStatus.PLAN_PENDING)
             .withMessage("plan revised, approve?")
             .build());
-    job = masterAnswerJob().withMine(List.of(kept)).build(state, panel, answers);
+    job = masterQuestionJob().withMine(List.of(kept)).build(state, panel, answers);
 
     job.run();
 
@@ -106,7 +107,7 @@ class MasterAnswerJobLeftToHumanTest {
   void leavesTheQuestionToTheHumanWhoKeptAnswering() {
     TaskState asking = askingTask().build();
     state.putTask("ABC-1", asking);
-    job = masterAnswerJob().withMine(List.of("answer")).build(state, panel, answers);
+    job = masterQuestionJob().withMine(List.of("answer")).build(state, panel, answers);
 
     job.run();
 
@@ -150,7 +151,7 @@ class MasterAnswerJobLeftToHumanTest {
     state.putTask(
         "ABC-1",
         askingTask().withMessage("needs the registry").withRepoRequest("registry").build());
-    job = masterAnswerJob().withMine(List.of("repo")).build(state, panel, answers);
+    job = masterQuestionJob().withMine(List.of("repo")).build(state, panel, answers);
 
     job.run();
 

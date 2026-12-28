@@ -22,6 +22,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.observe.Writing;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class MasterReviewJobTest {
     state = stateService().withRoot(root).build();
     MasterReview reviews = new MasterReview(new ReviewSeal(state));
     job = new MasterReviewJob(state, config, panel, reviews, verdicts);
-    master = new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+    master = new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
     back =
         TaskStateBuilder.of("proj", root.toString(), TaskStatus.REVIEW_PENDING)
@@ -129,7 +130,9 @@ class MasterReviewJobTest {
   @Test
   void asksNothingAgainOfPlanWhoseQuestionWasAskedOverTheSameInputs() {
     state.putTask("ABC-1", planned);
-    ConfigFile.ArbiterConfig acting = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    ConfigFile.ArbiterConfig acting =
+        new ConfigFile.ArbiterConfig(
+            "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(acting));
     when(panel.planAsked("ABC-1", planned)).thenReturn(true);
 
@@ -145,7 +148,7 @@ class MasterReviewJobTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
 
     job.run();
 

@@ -34,6 +34,7 @@ class CheckerOutcomesFailedTest {
             .declined(
                 "ABC-42",
                 AcceptanceDecline.failed("proj@0123456789abcdef", "no browser available"),
+                false,
                 false);
 
     assertThat(ending).isEqualTo(AcceptanceEnding.FAILED);

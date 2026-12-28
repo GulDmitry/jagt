@@ -1,9 +1,9 @@
 package dev.jagt.orchestrator.job.fault;
 
-import static dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder.masterAnswerJob;
+import static dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder.masterQuestionJob;
 
 import dev.jagt.orchestrator.job.BackgroundJob;
-import dev.jagt.orchestrator.job.verdict.MasterAnswerJob;
+import dev.jagt.orchestrator.job.question.MasterQuestionJob;
 import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.job.verdict.MasterReviewJob;
 import dev.jagt.orchestrator.job.verdict.MasterRuling;
@@ -26,7 +26,7 @@ final class FaultVerdictJobsModel {
   private final MasterRuling ruling = FaultUnscriptedModel.port(MasterRuling.class, "ruling");
 
   List<BackgroundJob> build(StateService state, ConfigService config) {
-    MasterAnswerJob answerJob = masterAnswerJob().build(state, config, panelAnswer, answers);
+    MasterQuestionJob answerJob = masterQuestionJob().build(state, config, panelAnswer, answers);
     return List.of(answerJob, new MasterReviewJob(state, config, panel, review, ruling));
   }
 

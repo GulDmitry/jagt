@@ -77,7 +77,6 @@ public final class PortReadsFitness implements Fitness {
           "AgentProvisioning.admit",
           "AgentTranscript.cacheExpires",
           "AgentTranscript.pastCacheLifetime",
-          "AgentTranscript.readsWhatTheHumanTyped",
           "CodeHost.closeRequest",
           "CodeHost.labelRequest",
           "CodeHost.openRequest",

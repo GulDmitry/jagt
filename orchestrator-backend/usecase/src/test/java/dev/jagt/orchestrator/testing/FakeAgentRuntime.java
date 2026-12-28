@@ -59,9 +59,4 @@ public final class FakeAgentRuntime
   public Reading<List<String>> humanSaid(Path worktree, Set<String> typedByJagt) {
     return new Reading.Read<>(List.of());
   }
-
-  @Override
-  public boolean readsWhatTheHumanTyped() {
-    return true;
-  }
 }

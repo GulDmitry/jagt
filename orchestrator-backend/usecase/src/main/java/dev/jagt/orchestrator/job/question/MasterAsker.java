@@ -1,15 +1,22 @@
-package dev.jagt.orchestrator.job.verdict;
+package dev.jagt.orchestrator.job.question;
 
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.job.JobOutcome;
+import dev.jagt.orchestrator.job.verdict.Acted;
+import dev.jagt.orchestrator.job.verdict.MasterAnswers;
 import dev.jagt.orchestrator.service.ConfigFile;
+import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.PanelAnswer;
 import dev.jagt.orchestrator.service.master.PanelDecision;
 import dev.jagt.orchestrator.service.master.PanelRefused;
 import dev.jagt.orchestrator.service.master.PanelUndecided;
 import dev.jagt.orchestrator.service.master.QuestionAnswer;
+import dev.jagt.orchestrator.service.stop.StopEndings;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.master.MasterRight;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +35,8 @@ class MasterAsker {
   private final StateService stateService;
   private final PanelAnswer panel;
   private final MasterAnswers answers;
+  private final OwedStops owed;
+  private final StopEndings endings;
 
   JobOutcome ask(Ask ask) {
     return ask(ask, Optional.empty());
@@ -80,14 +89,32 @@ class MasterAsker {
         (reducer, task) -> reducer.standIn().arbiterUnanswered(task, TurnMarks.asked(task)));
   }
 
+  /** Ends {@code task}'s stop on a step no one held where {@code config}'s mine now keeps it. */
+  void owned(String taskId, TaskState task, ConfigFile.ArbiterConfig config) {
+    TaskStop stop = task.work().stop();
+    if (stop != null
+        && stop.trigger() == TaskStop.Trigger.UNOWNED
+        && MasterRight.namedIn(stop.evidence())
+            .filter(right -> config.kept().contains(right.id()))
+            .isPresent()) {
+      endings.endOnOwned(taskId);
+    }
+  }
+
+  /** The question no one holds: the Master leaves it and the task stops naming {@code right}. */
+  void unowned(String taskId, MasterRight right, String reason) {
+    unanswered(taskId);
+    owed.owe(taskId, StepPolicy.StopRow.UNOWNED.due(right.keptByNoOne(reason)));
+  }
+
   private JobOutcome unusable(String taskId, String cause) {
     log.atWarn()
         .setMessage("master answer unusable")
         .addKeyValue("task", taskId)
         .addKeyValue("cause", cause)
-        .addKeyValue("effect", "the question waits for the human")
+        .addKeyValue("effect", "the task stops unowned")
         .log();
-    unanswered(taskId);
+    unowned(taskId, MasterRight.ANSWER, cause);
     return JobOutcome.ran();
   }
 

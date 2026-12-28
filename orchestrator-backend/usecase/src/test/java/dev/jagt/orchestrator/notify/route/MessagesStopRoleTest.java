@@ -23,7 +23,10 @@ import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MessagesStopRoleTest {
 
@@ -59,14 +62,16 @@ class MessagesStopRoleTest {
     assertThat(message.text()).isEqualTo("budget owner");
   }
 
-  @Test
-  void fillsWhoEmptyWhereStopsReasonHasNoRole() {
+  @ParameterizedTest
+  @CsvSource({"BUDGET, '[]'", "UNOWNED, '[nobody: roles.master.mine]'"})
+  @Tag("scenario:notification-routing/a-step-no-one-holds-names-the-key")
+  void fillsWhoByTheStopsReasonWhereItHasNoRole(TaskStop.Trigger trigger, String who) {
     ConfigService config = fixedConfigService().build();
     TaskState task =
         TaskStateBuilder.of(null, null, TaskStatus.IN_PROGRESS)
-            .work(wb -> wb.stop(new TaskStop(TaskStop.Trigger.BUDGET, 1L, "spent")))
+            .work(wb -> wb.stop(new TaskStop(trigger, 1L, "no owner")))
             .build();
-    Notification sent = Notification.fromAgent("stopped", "ABC-42", "stopped", "BUDGET@1");
+    Notification sent = Notification.fromAgent("stopped", "ABC-42", "stopped", trigger + "@1");
 
     ChannelMessage message =
         new Messages(
@@ -77,6 +82,6 @@ class MessagesStopRoleTest {
                 sent,
                 Optional.of(task));
 
-    assertThat(message.text()).isEqualTo("[]");
+    assertThat(message.text()).isEqualTo(who);
   }
 }

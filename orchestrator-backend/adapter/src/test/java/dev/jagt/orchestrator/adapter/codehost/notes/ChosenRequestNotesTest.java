@@ -59,7 +59,7 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(new CodeReviewConfig(null, null, null, null, List.of("scanner")))
+                .withCodeReview(new CodeReviewConfig(null, null, null, List.of("scanner")))
                 .withProjects(Map.of("shop", shopProject().withKind("gitlab").build())));
 
     List<RequestNote> read = notes.notes("shop", REQUEST).facts().get();
@@ -74,7 +74,7 @@ class ChosenRequestNotesTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withCodeReview(new CodeReviewConfig(null, null, null, null, List.of("scanner")))
+                .withCodeReview(new CodeReviewConfig(null, null, null, List.of("scanner")))
                 .withProjects(
                     Map.of(
                         "shop",

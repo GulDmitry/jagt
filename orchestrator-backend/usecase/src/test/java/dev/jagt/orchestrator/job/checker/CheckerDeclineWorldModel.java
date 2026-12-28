@@ -13,7 +13,11 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 
 record CheckerDeclineWorldModel(
-    CheckerReads reader, CheckerOutcomes outcomes, CheckerRecords records, CheckerDeclineJob job) {
+    ConfigService config,
+    CheckerReads reader,
+    CheckerOutcomes outcomes,
+    CheckerRecords records,
+    CheckerDeclineJob job) {
 
   static CheckerDeclineWorldModel anAcceptanceRoleWatchingOneEnvironment(Path root) {
     ConfigService config = mock(ConfigService.class);
@@ -29,6 +33,6 @@ record CheckerDeclineWorldModel(
         checkerCheckJob()
             .buildDecline(
                 config, paths, reader, records, outcomes, mock(TicketTexts.class), new FakeClock());
-    return new CheckerDeclineWorldModel(reader, outcomes, records, job);
+    return new CheckerDeclineWorldModel(config, reader, outcomes, records, job);
   }
 }

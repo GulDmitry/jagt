@@ -118,6 +118,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/master/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
+| master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/question/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | master | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
 | master | `roles/master/brief.md.dist` |

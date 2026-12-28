@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.protocol.message.Message;
 import dev.jagt.orchestrator.service.HandBack;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.report.reply.ReportAnswers;
 import dev.jagt.orchestrator.service.session.LinkRefusals;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -119,7 +120,7 @@ public class AgentStatusReports {
         askedNow);
     ReportLog.replacedStop(taskId, current, stateService.task(taskId));
     refusals.onBoard(asked, taskId);
-    return answer(taskId, newStatus, landed, shortMessage);
+    return ReportAnswers.of(taskId, newStatus, landed, shortMessage, handBack.reader(landed));
   }
 
   /** A verification run's own verdict, which owes no further run. */
@@ -149,36 +150,6 @@ public class AgentStatusReports {
       throw new IllegalArgumentException(Message.refusal(violations));
     }
     return said.accepted(context).orElseThrow();
-  }
-
-  private String answer(
-      String taskId, TaskStatus asked, TaskStatus landed, @Nullable String shortMessage) {
-    String said = shortMessage == null ? "" : " (" + shortMessage + ")";
-    if (landed != asked && !StageStatuses.awaitingVerification(landed)) {
-      return "Task "
-          + taskId
-          + " stays "
-          + landed
-          + ": that one is a human's to move on from. Your line"
-          + " was recorded"
-          + said;
-    }
-    String next =
-        StageStatuses.awaitingVerification(landed)
-            ? "; verification runs first, and the arbiter reads this round once it passes; end your"
-                + " turn"
-            : "; the arbiter reads this round next; end your turn";
-    String early =
-        landed == asked || StageStatuses.awaitsReview(asked)
-            ? ""
-            : ": a push or request goes only after a passed verification run";
-    return "Task "
-        + taskId
-        + " -> "
-        + landed
-        + early
-        + said
-        + (handBack.arbiterReads(landed) ? next : "");
   }
 
   /**

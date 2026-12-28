@@ -88,8 +88,10 @@
 - **Master review** — A headless reader judges every handed-back round and writes its verdict for you.
   [spec](../openspec/specs/master/spec.md#requirement-the-master-is-a-headless-run-per-role-not-a-window)
 - **Master brief** — The Master judges by a brief you copy, edit. [spec](../openspec/specs/master/spec.md#requirement-the-master-judges-by-a-brief)
-- **Master acts for you** — The Master ships and answers; plan and deploy stay yours. Key: `orchestrator.roles.master.mode`, `act` by default.
+- **Master acts for you** — The Master ships and answers. Key: `orchestrator.roles.master.mode`, required.
   [spec](../openspec/specs/master/spec.md#requirement-in-act-the-master-moves-for-you)
+- **Every hand-off explicit** — `roles.master.mine` lists each step that waits on you, read by every role; a step no one holds stops `UNOWNED`.
+  [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
 - **Rights handed per task** — `hand <task> <right>` gives the Master one plan-gate right for that task alone; its hover lists who holds which.
   [spec](../openspec/specs/master/spec.md#requirement-the-human-keeps-what-mine-and-humanpaths-name)
 - **Plan and brief versions** — A plan lists its files; a done task names its briefs; the head flags an edit. [spec](../openspec/specs/refine/spec.md)

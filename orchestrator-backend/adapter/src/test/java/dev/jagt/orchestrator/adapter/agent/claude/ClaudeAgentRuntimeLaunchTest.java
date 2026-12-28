@@ -77,6 +77,5 @@ class ClaudeAgentRuntimeLaunchTest {
             new Rung("claude", "opus", "high"));
     assertThat(runtime.runtime().efforts())
         .containsExactly("low", "medium", "high", "xhigh", "max");
-    assertThat(runtime.transcript().readsWhatTheHumanTyped()).isTrue();
   }
 }

@@ -29,6 +29,17 @@ public final class StandingMoves {
     return engine.step(task, new TaskMove.StopSet(stop), now);
   }
 
+  /**
+   * {@code task} with the stop keyed {@code key}, where it still stands, re-typed {@code stop} and
+   * still lifted as the stop it replaces.
+   */
+  public TaskState retyped(TaskState task, String key, TaskStop stop, long now) {
+    TaskStop standing = task.work().stop();
+    return standing != null && standing.key().equals(key)
+        ? engine.step(task, new TaskMove.StopRetyped(standing.retypedAs(stop)), now)
+        : task;
+  }
+
   /** {@code task} with {@code read} on its stop, where that stop is the one keyed {@code key}. */
   public TaskState triaged(TaskState task, String key, StopTriage read) {
     TaskStop stop = task.work().stop();
@@ -128,30 +139,6 @@ public final class StandingMoves {
         decision instanceof Decision.Stay
             ? new Stucks(reconciler, budgets).read(stored, task, now)
             : Optional.empty());
-  }
-
-  /**
-   * {@code task} with the attempt a retry or a restart spends written on its step's beat, so a
-   * restart of jagt does not spend it again; any other decision leaves it as it is.
-   */
-  TaskState attempted(TaskState task, Decision decision, long now) {
-    Optional<ProgressStep> spending =
-        switch (decision) {
-          case null -> throw new IllegalArgumentException("decision");
-          case Decision.Retry retry -> Optional.of(retry.step());
-          case Decision.Restart restart -> Optional.of(restart.step());
-          case Decision.Stay _,
-              Decision.Land _,
-              Decision.Rerun _,
-              Decision.Repeat _,
-              Decision.Stop _ ->
-              Optional.empty();
-        };
-    return spending
-        .flatMap(step ->
-            Optional.ofNullable(task.standing().beats().get(step.id()))
-                .map(beat -> task.withStanding(s -> s.withBeat(step.id(), beat.attempted(now)))))
-        .orElse(task);
   }
 
   /** A decision over a task's steps in flight, and the stuck standing it leaves. */

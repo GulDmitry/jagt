@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.config.source.keys;
 
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import java.util.Map;
 
 /**
@@ -17,7 +18,9 @@ public final class RetiredKeys {
           "openTerminalWindow", "write `terminal: none` for no terminal window",
           "agent.model", "a session starts on the first rung of `agent.tiers`",
           "codeReview.mergeRequestDefaults",
-              "the code host's own settings squash and remove the branch");
+              "the code host's own settings squash and remove the branch",
+          "codeReview.repliesToPeopleUnasked",
+              "`reply` in `roles." + Arbiter.ID + ".mine` keeps the replies to people yours");
 
   private RetiredKeys() {}
 

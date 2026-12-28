@@ -17,6 +17,7 @@ public final class RoleModules {
               "job.master.",
               "job.tracker.TicketPrefetchJob",
               "job.verdict.Master",
+              "job.question.Master",
               "command.master.",
               "config.Master",
               "startup.role.Master",

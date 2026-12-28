@@ -25,6 +25,7 @@ dev.jagt.orchestrator.job.conflict.DeployConflictJobTest
 dev.jagt.orchestrator.job.deploy.DeployPipelinesRetryTest
 dev.jagt.orchestrator.job.deploy.DeployPipelinesWorldModel
 dev.jagt.orchestrator.job.deploy.TestDeployCheckJobBuilder
+dev.jagt.orchestrator.job.question.TestMasterQuestionJobBuilder
 dev.jagt.orchestrator.job.review.AutoReviewSchedulerPollBookkeepingTest
 dev.jagt.orchestrator.job.review.TestAutoReviewSchedulerBuilder
 dev.jagt.orchestrator.job.review.TestVerifyJobBuilder
@@ -37,7 +38,6 @@ dev.jagt.orchestrator.job.session.WatchdogServiceInProgressSilenceTest
 dev.jagt.orchestrator.job.usage.RateLimitEndingTest
 dev.jagt.orchestrator.job.usage.TestRateLimitEndingBuilder
 dev.jagt.orchestrator.job.usage.UsageLimitsJobTest
-dev.jagt.orchestrator.job.verdict.TestMasterAnswerJobBuilder
 dev.jagt.orchestrator.linux.LinuxKittyTerminalDriverLinuxTest
 dev.jagt.orchestrator.service.NotesDueTest
 dev.jagt.orchestrator.service.deploy.InfraRetriesTest

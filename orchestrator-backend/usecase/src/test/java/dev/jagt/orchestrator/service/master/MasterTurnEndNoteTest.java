@@ -12,6 +12,7 @@ import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.master.Master;
 import dev.jagt.orchestrator.task.turn.AgentReport;
 import dev.jagt.orchestrator.task.turn.Turn;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MasterTurnEndNoteTest {
@@ -23,7 +24,13 @@ class MasterTurnEndNoteTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ConfigFile.ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
 
     assertThat(
             new MasterTurnEndNote(config)
@@ -36,7 +43,13 @@ class MasterTurnEndNoteTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ConfigFile.ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
 
     assertThat(
             new MasterTurnEndNote(config)
@@ -62,7 +75,13 @@ class MasterTurnEndNoteTest {
     when(config.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ConfigFile.ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
     var task =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.REVIEW_PENDING)
             .ticket(tb -> tb.alias("a1"))

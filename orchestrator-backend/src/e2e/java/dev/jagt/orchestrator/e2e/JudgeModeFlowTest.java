@@ -55,7 +55,9 @@ class JudgeModeFlowTest extends FlowWorldModel {
   void oneProjectAndTheMasterInJudge() throws Exception {
     ConfigWorldModel.writeConfig(flow.paths().configFile(), flow.paths().repo(), "shared", false);
     Files.writeString(
-        flow.paths().configFile(), "  master: { mode: \"judge\" }\n", StandardOpenOption.APPEND);
+        flow.paths().configFile(),
+        "  master: { mode: \"judge\", mine: [] }\n",
+        StandardOpenOption.APPEND);
   }
 
   @AfterEach

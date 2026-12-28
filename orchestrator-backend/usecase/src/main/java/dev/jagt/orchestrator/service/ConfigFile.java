@@ -380,22 +380,15 @@ public record ConfigFile(
       @Nullable String mrTitlePattern,
       @Nullable Boolean postReviewReplies,
       @JsonProperty("reviewReplyAuthors") @Nullable List<String> replyAuthors,
-      @With(AccessLevel.NONE) @JsonProperty("repliesToPeopleUnasked")
-          @Nullable Boolean repliesUnasked,
       @With(AccessLevel.NONE) @Nullable List<String> reviewBots) {
 
     public static CodeReviewConfig defaults() {
-      return new CodeReviewConfig(null, null, null, null, null);
+      return new CodeReviewConfig(null, null, null, null);
     }
 
     /** Accounts that are bots on every project, beside the host's own word. */
     public List<String> reviewBotsOrEmpty() {
       return reviewBots == null ? List.of() : reviewBots;
-    }
-
-    /** False: replies to people wait for the human to post. */
-    public boolean repliesToPeopleUnaskedOrDefault() {
-      return repliesUnasked != null && repliesUnasked;
     }
 
     public String mrTitlePatternOrDefault() {
@@ -699,17 +692,11 @@ public record ConfigFile(
 
     /**
      * Steps and verbs a human keeps for themselves, by name; anything not named here the Master
-     * holds in `act`.
+     * holds in `act`. Unset keeps every step, since the start refuses it and a hand-off nobody
+     * named must not reach the Master.
      */
-    public List<String> mineOrDefault() {
-      return mine == null
-          ? List.of(
-              MasterRight.SCOPE.id(),
-              MasterRight.PLAN.id(),
-              MasterRight.REPLAN.id(),
-              MasterRight.DEPLOY.id(),
-              MasterRight.REVERT.id())
-          : mine;
+    public List<String> kept() {
+      return mine == null ? MasterRight.ids() : mine;
     }
 
     /**
@@ -720,9 +707,24 @@ public record ConfigFile(
       return withhold != null;
     }
 
+    /**
+     * The evidence of a stop on a question the Master holds but did not settle; none where the
+     * human keeps the answer or the Master does not act.
+     */
+    public Optional<String> answerHeldByNoOne(String cause) {
+      return may(MasterRight.ANSWER)
+          ? Optional.of(MasterRight.ANSWER.keptByNoOne(cause))
+          : Optional.empty();
+    }
+
     /** Whether the session may do this, which in any mode but `act` is never. */
     public boolean may(MasterRight right) {
       return profile().may(right);
+    }
+
+    /** Whether the Master may post a reply to a person, which `mine` keeps by naming `reply`. */
+    public boolean mayReply() {
+      return may(MasterRight.REPLY);
     }
 
     /** Whether the Master may approve the plan that waits on this task, first or later. */
@@ -747,7 +749,7 @@ public record ConfigFile(
       return model == null || model.isBlank() ? "" : model.strip();
     }
 
-    /** OFF where the word is not one this machine has: an unreadable setting starts nothing. */
+    /** OFF where unset or not a word this machine has: an unreadable setting starts nothing. */
     public MasterMode modeOrDefault() {
       return MasterMode.of(mode).orElse(MasterMode.OFF);
     }
@@ -763,7 +765,7 @@ public record ConfigFile(
     public Arbiter.Profile profile() {
       return new Arbiter.Profile(
           modeOrDefault(),
-          mineOrDefault().stream()
+          kept().stream()
               .map(word -> word.strip().toLowerCase(Locale.ROOT))
               .collect(java.util.stream.Collectors.toSet()));
     }

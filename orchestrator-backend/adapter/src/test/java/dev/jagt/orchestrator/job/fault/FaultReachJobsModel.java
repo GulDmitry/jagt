@@ -14,7 +14,6 @@ import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.master.ActStops;
 import dev.jagt.orchestrator.service.reach.ReachHold;
 import dev.jagt.orchestrator.service.role.RoleKits;
-import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeClock;
 import dev.jagt.orchestrator.testing.FakeCommands;
 import java.io.IOException;
@@ -49,11 +48,7 @@ public final class FaultReachJobsModel {
 
   public List<BackgroundJob> build(Path root, FakeCommands commands, FakeClock clock, Reach reach)
       throws IOException {
-    RoleKits kits =
-        acceptanceRoleSettings()
-            .withRoot(root)
-            .withJagtYml(JAGT_YML)
-            .build(_ -> new Reading.Gone<>(), stops);
+    RoleKits kits = acceptanceRoleSettings().withRoot(root).withJagtYml(JAGT_YML).build(stops);
     ConfigService config = kits.all().getFirst().settings().config();
     CodeHostReachProbe codeHosts =
         new CodeHostReachProbe(

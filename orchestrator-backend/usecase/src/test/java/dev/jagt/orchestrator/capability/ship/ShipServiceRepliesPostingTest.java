@@ -107,7 +107,10 @@ class ShipServiceRepliesPostingTest {
       when(world.config().load())
           .thenReturn(
               ShipWorldModel.configured()
-                  .withArbiter(ConfigFile.ArbiterConfig.defaults().withMode("act")));
+                  .withArbiter(
+                      ConfigFile.ArbiterConfig.defaults()
+                          .withMode("act")
+                          .withMine(List.of("scope", "plan", "replan", "deploy", "revert"))));
     }
 
     @Test

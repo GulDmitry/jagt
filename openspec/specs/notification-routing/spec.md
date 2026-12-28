@@ -68,19 +68,19 @@ One WARN and one board-head mark name channel, point and cause `channel backed u
 - **WHEN** a question has been yours for an hour since the tap **THEN** you are pinged again
 - **AND** a round or an approval waiting on you is not
 
-### Requirement: A stop's reason, one of five, picks its point and names who ends it
-A stop trigger SHALL carry a reason or none: `not-reproducible`, `budget`, `protected-path`, `loop` or `infra`.
-Each reason has the built-in point `stopped-<reason>`. A stop with a reason SHALL tell that point where `notifications.points` routes it,
-else `stopped`; a stop with no reason tells `stopped`.
-`notifications.stops.<reason>.role` names who can end that stop; `{who}` fills it, empty where unset.
-A key naming no reason SHALL refuse startup.
+### Requirement: A stop's reason picks its point and names who ends it
+A stop trigger SHALL carry a reason or none: `not-reproducible`, `budget`, `protected-path`, `loop`, `infra` or `unowned`.
+Each reason has the built-in point `stopped-<reason>`, told where `notifications.points` routes it, else `stopped`, as a stop with none.
+`notifications.stops.<reason>.role` names who can end that stop; `{who}` fills it. A key naming no reason SHALL refuse startup.
 #### Scenario: A budget stop is routed to its role
 - **WHEN** `stopped-budget` is routed to `team`, `notifications.stops.budget.role` is `budget owner` and ABC-42 stops with reason `budget`
 - **THEN** `team` is told once with `{who}` as `budget owner` and `stopped` is not told for that stop
 #### Scenario: A reason nobody routes
-- **WHEN** ABC-42 stops on `protected-path` and only `stopped` is routed **THEN** `stopped` is told as before
+- **WHEN** ABC-42 stops on `protected-path` and only `stopped` is routed **THEN** `stopped` is told as before; `{who}` is empty
 #### Scenario: An unknown reason
-- **WHEN** `notifications.stops` holds the key `cost` **THEN** startup refuses naming it and the five reasons
+- **WHEN** `notifications.stops` holds the key `cost` **THEN** startup refuses naming it and the six reasons
+#### Scenario: A step no one holds names the key
+- **WHEN** ABC-42 stops `unowned` and `notifications.stops.unowned.role` is unset **THEN** `{who}` is `nobody: roles.master.mine`
 
 ### Requirement: A model channel runs its prompt on the headless model run
 A `model` channel SHALL run its `prompt` file on the headless model run with its `tools` (MCP server names) within its `timeout`;

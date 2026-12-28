@@ -35,7 +35,7 @@ public class MasterMineCheck implements StartupCheck {
       return List.of();
     }
     List<String> words = words();
-    return master.mineOrDefault().stream()
+    return master.kept().stream()
         .filter(named -> !words.contains(named.strip().toLowerCase(Locale.ROOT)))
         .map(named ->
             new Problem(

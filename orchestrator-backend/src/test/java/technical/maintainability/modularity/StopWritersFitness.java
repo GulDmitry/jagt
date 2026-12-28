@@ -60,7 +60,16 @@ public final class StopWritersFitness implements Fitness {
           Map.entry(Trigger.FRESH_STARTS, Set.of("FreshStartBudget")),
           Map.entry(Trigger.PROTECTED_PATH, Set.of("ProtectedHandBack")),
           Map.entry(Trigger.BUDGET, Set.of("BudgetEffect", "CheckerOutcomes")),
-          Map.entry(Trigger.PAUSE, Set.of("PauseCapability", "TaskStops")));
+          Map.entry(Trigger.PAUSE, Set.of("PauseCapability", "TaskStops")),
+          Map.entry(
+              Trigger.UNOWNED,
+              Set.of(
+                  "MasterAsker",
+                  "MasterVerdicts",
+                  "ConflictStall",
+                  "RevertCapability",
+                  "MasterStopJob",
+                  "BrakeStops")));
 
   @Override
   public Measurement measure(FitnessFunction function, Project project) {

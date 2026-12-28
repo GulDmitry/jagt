@@ -51,7 +51,8 @@ class MasterPlanVerdicts {
     return switch (reaction) {
       case Reaction.Press _ -> go(taskId, task, verdict);
       case Reaction.LeaveToHuman _ -> Acted.unmoved().and(leave(taskId, task, verdict));
-      case Reaction.Wait _, Reaction.Return _, Reaction.Ask _ -> Acted.unmoved();
+      case Reaction.Wait _, Reaction.Return _, Reaction.Ask _, Reaction.StopUnowned _ ->
+          Acted.unmoved();
       case null -> throw new IllegalStateException("no reaction to the verdict");
     };
   }

@@ -1,7 +1,10 @@
 package dev.jagt.orchestrator.job.master;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.flow.StandInStatuses;
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.flow.capability.Watch;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.flow.role.MasterStopKinds;
 import dev.jagt.orchestrator.flow.session.StopHold;
 import dev.jagt.orchestrator.flow.session.StopKind;
@@ -14,6 +17,7 @@ import dev.jagt.orchestrator.service.master.MasterStopPanel;
 import dev.jagt.orchestrator.service.review.Rounds;
 import dev.jagt.orchestrator.service.turn.TurnMarks;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.master.MasterRight;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Duration;
 import java.util.Objects;
@@ -24,12 +28,15 @@ import org.springframework.stereotype.Service;
 
 /**
  * In act, a stop jagt set for a loop it suspects is asked of the Master once; what it does not lift
- * stays the human's.
+ * stands unowned, naming lift.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class MasterStopJob implements TaskJob {
+
+  private static final String NOT_LIFTED = "the Master did not lift the stop";
+  private static final String LIFTS_SPENT = "the Master lifted one stop since your last lift";
 
   private final ConfigService configService;
   private final MasterStopPanel panel;
@@ -69,20 +76,22 @@ public class MasterStopJob implements TaskJob {
     }
     ConfigFile file = configService.load();
     ConfigFile.ArbiterConfig config = file.arbiter();
-    if (StopHold.of(task, rounds.of(task, file).arbiter()) != StopHold.ARBITER) {
+    Arbiter.Profile profile = rounds.of(task, file).arbiter();
+    TaskStop stop = Objects.requireNonNull(task.work().stop());
+    if (StopHold.of(task, profile) != StopHold.ARBITER) {
+      if (profile.may(MasterRight.LIFT) && StandInStatuses.liftedByTheArbiter(stop.trigger())) {
+        leave(taskId, stop, StopHold.asked(task) ? NOT_LIFTED : LIFTS_SPENT);
+      }
       return JobOutcome.ran();
     }
-    TaskStop stop = Objects.requireNonNull(task.work().stop());
     marks.askedStop(taskId, stop.key());
-    Optional<MasterStopAnswer> answer =
-        panel.ask(taskId, task, config).filter(said -> decides(task, said));
+    Optional<MasterStopAnswer> said = panel.ask(taskId, task, config);
+    Optional<MasterStopAnswer> answer = said.filter(given -> decides(task, given));
     if (answer.isEmpty()) {
-      log.atInfo()
-          .setMessage("master leaves the stop")
-          .addKeyValue("task", taskId)
-          .addKeyValue("trigger", stop.trigger())
-          .addKeyValue("effect", "the stop is the human's to lift")
-          .log();
+      leave(
+          taskId,
+          stop,
+          said.map(MasterStopAnswer::text).filter(text -> !text.isBlank()).orElse(NOT_LIFTED));
       return JobOutcome.ran();
     }
     log.atInfo()
@@ -94,6 +103,23 @@ public class MasterStopJob implements TaskJob {
         .log();
     lift(taskId, answer.get());
     return JobOutcome.ran();
+  }
+
+  /** A loop the Master does not lift is no one's: `mine` keeps no lift where the Master decides. */
+  private void leave(String taskId, TaskStop stop, String cause) {
+    boolean retyped =
+        moves.unowned(
+            taskId,
+            stop.key(),
+            StepPolicy.StopRow.UNOWNED.due(MasterRight.LIFT.keptByNoOne(cause)));
+    log.atInfo()
+        .setMessage("master leaves the stop")
+        .addKeyValue("task", taskId)
+        .addKeyValue("trigger", stop.trigger())
+        .addKeyValue("reason", cause)
+        .addKeyValue(
+            "effect", retyped ? "the stop stands unowned, naming lift" : "another stop stands")
+        .log();
   }
 
   /** A plan waiting is answered by its review, so a task there is not sent back to work. */

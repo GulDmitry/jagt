@@ -8,7 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -31,7 +30,7 @@ class ArchiveTrimmingTest {
 
   @BeforeEach
   void trimmingOverArchiveHoldingOneSnapshotPerTask() throws Exception {
-    ConfigService config = configService().withRoot(root).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).build();
     FakeClock clock = new FakeClock();
     clock.advance(Duration.ofDays(5).plusMinutes(15).plusSeconds(30));
     trimming =

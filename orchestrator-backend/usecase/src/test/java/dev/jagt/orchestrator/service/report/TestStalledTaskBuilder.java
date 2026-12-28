@@ -20,6 +20,7 @@ public record TestStalledTaskBuilder() {
                     1L,
                     "same round",
                     "https://gitlab/x/-/merge_requests/1",
+                    null,
                     null)))
         .build();
   }

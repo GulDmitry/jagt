@@ -180,9 +180,8 @@ class ConfigFileTest {
     }
 
     @Test
-    void keepsScopeBothPlansAndTheDeployTheHumansWhenNoStepIsNamedAsTheirs() {
-      assertThat(ArbiterConfig.defaults().mineOrDefault())
-          .containsExactly("scope", "plan", "replan", "deploy", "revert");
+    void keepsEveryStepTheHumansWhenMineIsUnset() {
+      assertThat(ArbiterConfig.defaults().withMode("act").may(MasterRight.SHIP)).isFalse();
     }
   }
 
@@ -476,16 +475,6 @@ class ConfigFileTest {
     }
 
     @Test
-    void repliesToPeopleWaitForTheHumanUnlessWhereTheHumanSwitchedItOn() {
-      assertThat(ConfigFile.CodeReviewConfig.defaults().repliesToPeopleUnaskedOrDefault())
-          .isFalse();
-      assertThat(
-              new ConfigFile.CodeReviewConfig(null, null, null, true, null)
-                  .repliesToPeopleUnaskedOrDefault())
-          .isTrue();
-    }
-
-    @Test
     void repliesToEveryThreadAuthorWhereNoFilterIsWritten() {
       assertThat(ConfigFile.CodeReviewConfig.defaults().reviewReplyAuthorsOrEmpty()).isEmpty();
       assertThat(
@@ -499,7 +488,7 @@ class ConfigFileTest {
     void sharedReviewBotsAreEmptyWhereNoneIsWrittenAndTheWrittenOnesElse() {
       assertThat(ConfigFile.CodeReviewConfig.defaults().reviewBotsOrEmpty()).isEmpty();
       assertThat(
-              new ConfigFile.CodeReviewConfig(null, null, null, null, List.of("scanner"))
+              new ConfigFile.CodeReviewConfig(null, null, null, List.of("scanner"))
                   .reviewBotsOrEmpty())
           .containsExactly("scanner");
     }

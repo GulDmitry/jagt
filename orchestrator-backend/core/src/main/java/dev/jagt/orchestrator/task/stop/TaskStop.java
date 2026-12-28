@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
  * replacing the one it was counted on, or, where its trigger ends on {@code HOST_READ}, a read of
  * the checks that shows the host well. {@code request} holds that request's URLs, blank-separated;
  * null where none was counted on. {@code triage} is the read of this stop alone, null until made.
+ * {@code retypedFrom} is the trigger of the stop this one re-typed, null where it re-typed none.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record TaskStop(
@@ -19,20 +20,31 @@ public record TaskStop(
     long at,
     String evidence,
     @Nullable String request,
-    @Nullable StopTriage triage) {
+    @Nullable StopTriage triage,
+    @Nullable Trigger retypedFrom) {
 
   public TaskStop(Trigger trigger, long at, String evidence) {
-    this(trigger, at, evidence, null, null);
+    this(trigger, at, evidence, null, null, null);
   }
 
   public TaskStop withRead(StopTriage read) {
-    return new TaskStop(trigger, at, evidence, request, read);
+    return new TaskStop(trigger, at, evidence, request, read, retypedFrom);
+  }
+
+  /** {@code to} standing in this stop's place, still lifted as this stop is. */
+  public TaskStop retypedAs(TaskStop to) {
+    return new TaskStop(to.trigger, to.at, to.evidence, to.request, to.triage, liftsAs());
+  }
+
+  /** The trigger whose lift this stop takes: a re-typing changes who holds it, not its lift. */
+  public Trigger liftsAs() {
+    return retypedFrom == null ? trigger : retypedFrom;
   }
 
   /** The stop counted on {@code requests}, when its trigger counts on a request at all. */
   public TaskStop countedOn(List<String> requests) {
     return trigger.countedOnRequest && !requests.isEmpty()
-        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage)
+        ? new TaskStop(trigger, at, evidence, String.join(" ", requests), triage, retypedFrom)
         : this;
   }
 
@@ -186,6 +198,12 @@ public record TaskStop(
             + " lift under the same limit stops it again",
         Ends.LIFT,
         false),
+    UNOWNED(
+        Kind.GUARD,
+        "no one holds this step",
+        "Make the step yourself, or keep the right the evidence names in roles.master.mine",
+        Ends.OWNED,
+        false),
     PAUSE(Kind.PAUSE, "you paused it", "Look at what you paused it for", Ends.PAUSE, false);
 
     private final Kind kind;
@@ -224,8 +242,8 @@ public record TaskStop(
     /**
      * What ends a stop: a human's lift, a read of the checks that shows the outside condition gone,
      * a report of the session that is no wait, a read of the deploy's pipeline, a read of what an
-     * acceptance round is given, a green run of the verify command, or, for a human's pause, only
-     * the human's lift.
+     * acceptance round is given, a green run of the verify command, the session's next report or a
+     * read finding the step's right kept, or, for a human's pause, only the human's lift.
      */
     public enum Ends {
       LIFT,
@@ -234,6 +252,7 @@ public record TaskStop(
       DEPLOY_READ,
       INPUT_READ,
       VERIFY_READ,
+      OWNED,
       PAUSE
     }
   }

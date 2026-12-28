@@ -50,6 +50,25 @@ final class ProgressRegions {
     for (TaskStop.Trigger.Ends ends : TaskStop.Trigger.Ends.values()) {
       stopsEnding(chart, ends);
     }
+    for (StopKind left : EnumSet.of(StopKind.LIFT, StopKind.SESSION_REPORT)) {
+      leftUnowned(chart, left);
+    }
+  }
+
+  private static void leftUnowned(
+      StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart, StopKind left) {
+    chart
+        .transitions()
+        .onMatching(
+            STOP,
+            left,
+            TaskMove.StopRetyped.class,
+            "a loop left unlifted is no one's",
+            move ->
+                move instanceof TaskMove.StopRetyped retyped
+                    && retyped.stop().trigger().endsOn(TaskStop.Trigger.Ends.OWNED))
+        .emitFor(move -> new TaskEffect.Stops(((TaskMove.StopRetyped) move).stop()))
+        .to(StopKind.OWNED);
   }
 
   private static void stopsEnding(
@@ -70,7 +89,7 @@ final class ProgressRegions {
         .onMatching(STOP, kind, TaskMove.Lifted.class, "lift", new TaskMove.Lifted()::equals)
         .emit(new TaskEffect.Lifts())
         .to(StopKind.NONE);
-    if (ends == TaskStop.Trigger.Ends.LIFT) {
+    if (ends == TaskStop.Trigger.Ends.LIFT || ends == TaskStop.Trigger.Ends.OWNED) {
       chart
           .transitions()
           .onMatching(

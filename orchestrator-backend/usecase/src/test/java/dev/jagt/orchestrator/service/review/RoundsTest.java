@@ -45,7 +45,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isTrue();
   }
@@ -77,7 +77,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isFalse();
   }
@@ -96,7 +96,7 @@ class RoundsTest {
         rounds.of(
             task,
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, null, null)));
+                .withArbiter(new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null)));
 
     assertThat(round.arbiterReading()).isTrue();
   }
@@ -139,7 +139,13 @@ class RoundsTest {
     when(configService.load())
         .thenReturn(
             ConfigFile.defaults()
-                .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, null, null)));
+                .withArbiter(
+                    new ConfigFile.ArbiterConfig(
+                        "act",
+                        null,
+                        null,
+                        List.of("scope", "plan", "replan", "deploy", "revert"),
+                        null)));
     TaskState standsIn = TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS).build();
     TaskState left =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)

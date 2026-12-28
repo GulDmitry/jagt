@@ -58,20 +58,20 @@ public class CheckerOutcomes {
 
   /**
    * What acceptance made of the session's decline: no dispute ends the check, a first one goes to
-   * whoever stands in for the human, and one after that to the human alone, since only a right the
-   * human grants is never answered by another.
+   * whoever stands in for the human, and one after that to the human alone where {@code
+   * acceptKept}, else again to whoever stands in.
    */
   public AcceptanceEnding declined(
-      String taskId, AcceptanceDecline decline, boolean disputedBefore) {
+      String taskId, AcceptanceDecline decline, boolean disputedBefore, boolean acceptKept) {
     AcceptanceEnding ending =
         notStanding(taskId, decline.sha())
-            .orElseGet(() -> settled(taskId, decline, disputedBefore));
+            .orElseGet(() -> settled(taskId, decline, disputedBefore, acceptKept));
     AcceptanceEnded.of(taskId, decline, ending).log();
     return ending;
   }
 
   private AcceptanceEnding settled(
-      String taskId, AcceptanceDecline decline, boolean disputedBefore) {
+      String taskId, AcceptanceDecline decline, boolean disputedBefore, boolean acceptKept) {
     if (!decline.failure().isBlank()) {
       failed(taskId, decline.failure());
       return AcceptanceEnding.FAILED;
@@ -84,7 +84,8 @@ public class CheckerOutcomes {
             + decline.sha()
             + ":\n"
             + decline.dispute();
-    reports.ask(taskId, disputedBefore ? AgentReport.PERMISSION : AgentReport.QUESTION, said);
+    reports.ask(
+        taskId, disputedBefore && acceptKept ? AgentReport.PERMISSION : AgentReport.QUESTION, said);
     return disputedBefore ? AcceptanceEnding.ESCALATED : AcceptanceEnding.DISPUTED;
   }
 

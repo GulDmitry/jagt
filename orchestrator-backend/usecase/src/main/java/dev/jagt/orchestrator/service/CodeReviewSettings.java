@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.config.AssistantProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
+import dev.jagt.orchestrator.task.master.MasterRight;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,6 +35,15 @@ public class CodeReviewSettings {
         read.maxDiffLines(),
         assistant.maxCostUsd(),
         read.coldRead());
+  }
+
+  /**
+   * Whether an unread change holds its ship: not where the role is off, nor where the human keeps
+   * {@code review} and so passes the code review themselves.
+   */
+  public boolean holdsTheUnreadShip() {
+    return load().enabled()
+        && !configService.load().arbiter().kept().contains(MasterRight.REVIEW.id());
   }
 
   private static Settings fromFiles(Path folder) {

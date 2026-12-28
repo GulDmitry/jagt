@@ -56,7 +56,9 @@ class ReplyRightTest {
 
   @Test
   void forbidsTheShipWhereNoCaseLetsTheMasterReply() {
-    ConfigFile config = ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("act"));
+    ConfigFile config =
+        ConfigFile.defaults()
+            .withArbiter(ArbiterConfig.defaults().withMode("act").withMine(List.of()));
     when(door.presses(anyString(), anyString())).thenReturn(false);
 
     Optional<String> step = right.repliesStep("ABC-42", config);
@@ -66,7 +68,9 @@ class ReplyRightTest {
 
   @Test
   void holdsNothingWhereOneCaseLetsTheMasterReply() {
-    ConfigFile config = ConfigFile.defaults().withArbiter(ArbiterConfig.defaults().withMode("act"));
+    ConfigFile config =
+        ConfigFile.defaults()
+            .withArbiter(ArbiterConfig.defaults().withMode("act").withMine(List.of()));
     when(door.presses(anyString(), anyString())).thenReturn(true);
 
     Optional<String> step = right.repliesStep("ABC-42", config);
@@ -76,16 +80,16 @@ class ReplyRightTest {
 
   @ParameterizedTest
   @CsvSource({
-    "MASTER, false, false",
-    "MASTER, true, true",
-    "BOARD, false, true",
-    "BOARD, true, true"
+    "MASTER, reply, false",
+    "MASTER, deploy, true",
+    "BOARD, reply, true",
+    "BOARD, deploy, true"
   })
-  void postsPersonRepliesToTheMasterOnlyWhereTheyWereAllowedUnasked(
-      ActionOrigin origin, boolean unasked, boolean posted) {
+  void postsPersonRepliesToTheMasterOnlyWhereMineKeepsNoReply(
+      ActionOrigin origin, String mine, boolean posted) {
     ConfigFile config =
         ConfigFile.defaults()
-            .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, unasked, null));
+            .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(mine), null));
 
     boolean posts = OriginContext.as(origin, () -> right.postsPersonReplies(config));
 

@@ -55,29 +55,29 @@ Only your lift ends `FRESH_STARTS` and `PROTECTED_PATH`; a read ends `ACCEPTANCE
 - **THEN** it runs, and the stop stands until you press `lift`, but a `deploy` lifts it once `DEPLOYED`
 - **AND** a deploy any other origin presses is refused and lifts nothing, saying jagt stopped it and only a human presses it until `lift`
 ### Requirement: In act the Master decides a stop for a suspected loop
-In `roles.master.mode: act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the
-Master once (`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session with it;
-`human: <why>` leaves it yours; an unclear first line is asked again once, then left yours; a stop a read ends ends on it.
+In `act` without `lift` in `mine`, a STALLED, SHIPS, ROUNDS, PACE, UNCHANGED_FAILURE or SILENT stop SHALL be asked of the Master once
+(`MasterStopJob`). Its first line decides: `lift: <reason>` lifts; `return: <instruction>` lifts and answers the session; `human: <why>`, or
+an unclear first line asked twice, leaves it; a stop a read ends ends on it. A stop left SHALL stand `UNOWNED` naming `lift` in place, keeping
+its own kind's lift, ended by your lift or the session's next report.
 #### Scenario: A looping task goes on
-- **WHEN** ABC-42 stops on ROUNDS in `act` and the Master answers `lift: each round answered a new report`
-- **THEN** the stop is lifted as the Master's and its count starts anew
+- **WHEN** the Master answers ABC-42's ROUNDS stop `lift: each round answered a new report` **THEN** it lifts as the Master's, its count anew
 #### Scenario: The Master returns the task
-- **WHEN** it answers `return: fix the fixture, not the test` and the task is not waiting on a plan
-- **THEN** the stop is lifted and the session is told the instruction as an answer
+- **WHEN** it answers `return: fix the fixture, not the test`, no plan waiting **THEN** the stop is lifted, the session told it as an answer
+#### Scenario: The stop the Master leaves
+- **WHEN** it answers `human: the tree is yours to judge`, or answers nothing usable twice
+- **THEN** the stop stands `UNOWNED` naming `lift` with its why, told to `stopped-unowned`, and the Master is not asked again
+- **AND** a stop left on UNCHANGED_FAILURE still starts the session on the next rung at your `lift`
 #### Scenario: The stop stays yours
-- **WHEN** it answers `human: the tree is yours to judge`, answers nothing usable twice, or the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED
-- **THEN** the card keeps `lift the stop` and the Master is not asked about that stop again
+- **WHEN** the stop is a PAUSE, a MISS or an ACCEPTANCE_FAILED **THEN** the card keeps `lift the stop` and the Master is not asked
 #### Scenario: One lift between yours
 - **WHEN** the Master lifted ABC-42's stop and the task stops again before your lift or deploy
-- **THEN** that stop is yours: the Master lifts one stop per task between your lifts or deploys
+- **THEN** that stop stands `UNOWNED` naming `lift`: the Master lifts one stop per task between your lifts or deploys
 - **AND** your lift or deploy restores the Master's one, a deploy too where no stop stands
 #### Scenario: The Master holds the stop
 - **WHEN** ABC-42 stops on ROUNDS in `act` and the Master was not yet asked
 - **THEN** the card is the Master's: `master review`, no badge, `lift` still offered, and nobody is pinged or notified of the stop
-- **AND** once the Master was asked and left it, the card is yours: `lift the stop`
 #### Scenario: A task the Master left
-- **WHEN** the Master left ABC-42 to you, or read its round, and the task stops
-- **THEN** the stop is yours and the Master is not asked
+- **WHEN** the Master left ABC-42 to you, or read its round, and it stops **THEN** the stop is yours, the Master not asked
 ### Requirement: A stopped task is rung on the board
 Each stop SHALL carry a kind, `stop.kind`. `PAUSE` is yours. `GUARD` is jagt's own loop guards and any stop only your lift ends.
 `BROKEN` is a failed check or outside condition that a read ends, its advice never to lift.
@@ -106,8 +106,10 @@ and INFRA stops count on a request; others stand.
 - **WHEN** ABC-42 stands `USAGE_LIMIT` on a `rate-limit-error` turn and its 5h window reset a minute ago **THEN** the next beat ends the stop
 #### Scenario: Checks no read lists stop the task
 - **WHEN** no read lists ABC-42's checks for three of its longest poll cadences
-- **THEN** it stops on `CHECKS` quoting each cause the reads gave, and the next read listing them not red ends it
-- **AND** while jagt's own reach is lost that clock is held
+- **THEN** it stops on `CHECKS` quoting each cause the reads gave, the next read listing them not red ends it; a lost reach holds that clock
+#### Scenario: A step no one holds
+- **WHEN** the Master cannot settle ABC-42's question, `mine` keeping no `answer`
+- **THEN** it stops `UNOWNED` naming `answer`, told to `stopped-unowned`; the session's next report or `mine: [answer]` ends it
 ### Requirement: You pause a started task
 `pause` SHALL stop a started task for you to look at: nothing of jagt runs on it, reads included, until your `lift`.
 It is offered from IN_PROGRESS on, never to a stopped task, and is the human's in every Master mode.
@@ -178,13 +180,11 @@ A newer round or a `lift` also ends it. A sweep reading an untaken round again S
 - **WHEN** ABC-42's round stays untaken past its session turn's ceiling, its session idle after the nudge
 - **THEN** `ReconcileJob` starts a fresh session once, told to take `round <tag>`
 - **AND** on a second silence the task stops as `SILENT`, its evidence naming the untaken round
-
 ### Requirement: An instruction carries an untaken round
 Any instruction written to the session's context SHALL carry the untaken round's brief beside its own text.
 #### Scenario: A ship instruction after an untaken round
 - **WHEN** ABC-42 holds an untaken round and a ship instruction is written to its context
 - **THEN** the context carries the instruction and the round's brief, headed as the instruction to take, also after a fresh or carried start
-
 ### Requirement: A verify the job starts never precedes the setup command
 jagt's own `setupCommand` SHALL run before the session starts ([task-start](../task-start/spec.md)), so a verify the job starts never precedes it.
 #### Scenario: A project holds a setup command

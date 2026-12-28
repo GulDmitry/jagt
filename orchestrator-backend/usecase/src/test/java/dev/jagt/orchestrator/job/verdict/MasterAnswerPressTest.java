@@ -30,7 +30,8 @@ class MasterAnswerPressTest {
   private final TaskState task =
       TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
   private final ConfigFile.ArbiterConfig acting =
-      new ConfigFile.ArbiterConfig("act", null, null, null, null);
+      new ConfigFile.ArbiterConfig(
+          "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
 
   @Test
   void shipsWhereTheAnswerIsShipTheMasterHoldsAndTheTreeStandsAsRead() {

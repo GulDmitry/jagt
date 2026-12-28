@@ -62,9 +62,9 @@ public class MasterCommand implements GlobalCommand {
             ? "inherited from the agent CLI"
             : config.modelOrInherited())
         + "\n  yours:     "
-        + (config.mineOrDefault().isEmpty()
+        + (config.kept().isEmpty()
             ? "nothing — every step but `sweep`, `revert` and `done`"
-            : String.join(", ", config.mineOrDefault()))
+            : String.join(", ", config.kept()))
         + judged()
         + spent();
   }

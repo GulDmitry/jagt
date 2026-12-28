@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.port.worktree.Specs;
 import dev.jagt.orchestrator.service.ConfigService;
@@ -58,8 +57,7 @@ class TaskSpecsTest {
 
   @Test
   void readsTheSpecRootInTheWorktreeOfTheProjectItNames() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(SPECS_IN_DOCS).build();
     TaskState task =
         TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS)
             .repos(List.of(TaskRepo.of("api", "/wt/api"), TaskRepo.of("docs", "/wt/docs")))
@@ -84,7 +82,7 @@ class TaskSpecsTest {
                   projects:
                     api: {path: /repo/api, baseBranch: origin/main}
                 """)
-            .build(mock(AgentTranscript.class));
+            .build();
     TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
     when(specs.owed(Path.of("/wt/api"), null, "ABC-42")).thenReturn(Optional.of("no change"));
 
@@ -96,8 +94,7 @@ class TaskSpecsTest {
 
   @Test
   void asksForTheSpecProjectWhereTheTaskHoldsNoWorktreeOfIt() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(SPECS_IN_DOCS).build();
     TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.IN_PROGRESS).build();
 
     Optional<String> owed =
@@ -108,8 +105,7 @@ class TaskSpecsTest {
 
   @Test
   void refusesToFoldWhereTheTaskHoldsNoWorktreeOfTheSpecProject() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(SPECS_IN_DOCS).build();
     TaskState task = TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING).build();
 
     assertThatThrownBy(() ->
@@ -121,8 +117,7 @@ class TaskSpecsTest {
 
   @Test
   void foldsTheSpecRootInTheWorktreeOfTheProjectItNames() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(SPECS_IN_DOCS).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(SPECS_IN_DOCS).build();
     TaskState task =
         TaskStateBuilder.of("api", "/wt/api", TaskStatus.REVIEW_PENDING)
             .repos(List.of(TaskRepo.of("api", "/wt/api"), TaskRepo.of("docs", "/wt/docs")))
@@ -136,8 +131,7 @@ class TaskSpecsTest {
   @Test
   @Tag("scenario:spec-changes/a-diff-outside-the-covered-paths")
   void owesNoChangeWhereTheDiffTouchesNoCoveredPath() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(COVERS_SRC).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(COVERS_SRC).build();
     TaskState task = TaskStateBuilder.of("flows", "/wt/flows", TaskStatus.IN_PROGRESS).build();
     when(changedFiles.changedPaths(Path.of("/repo/flows"), Path.of("/wt/flows"), "origin/main"))
         .thenReturn(List.of("tests/login.yml"));
@@ -152,8 +146,7 @@ class TaskSpecsTest {
   @Test
   @Tag("scenario:spec-changes/a-diff-outside-the-covered-paths")
   void foldsNothingWhereTheDiffTouchesNoCoveredPath() throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(COVERS_SRC).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(COVERS_SRC).build();
     TaskState task = TaskStateBuilder.of("flows", "/wt/flows", TaskStatus.REVIEW_PENDING).build();
     when(changedFiles.changedPaths(Path.of("/repo/flows"), Path.of("/wt/flows"), "origin/main"))
         .thenReturn(List.of("tests/login.yml"));
@@ -177,8 +170,7 @@ class TaskSpecsTest {
   @Tag("scenario:spec-changes/a-diff-jagt-cannot-read")
   void owesTheChangeWhereTheDiffTouchesCoveredPathOrCannotBeRead(Answer<List<String>> diff)
       throws Exception {
-    ConfigService config =
-        configService().withRoot(root).withYaml(COVERS_SRC).build(mock(AgentTranscript.class));
+    ConfigService config = configService().withRoot(root).withYaml(COVERS_SRC).build();
     TaskState task = TaskStateBuilder.of("flows", "/wt/flows", TaskStatus.IN_PROGRESS).build();
     when(changedFiles.changedPaths(Path.of("/repo/flows"), Path.of("/wt/flows"), "origin/main"))
         .thenAnswer(diff);

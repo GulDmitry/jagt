@@ -36,52 +36,60 @@ class ReviewDraftsTest {
     String person = "## http://mr/1#note_1\nAuthor: person alice\n> rename\nFIXED - Done.\n";
     String bot = "## http://mr/1#note_2\nAuthor: bot review-bot\n> typo\nFIXED - Done.\n";
     String reviewer = "## http://mr/1#note_3\nAuthor: reviewer\n> leak\nFIXED - Done.\n";
+    List<String> mayReply = List.of();
+    List<String> kept = List.of("reply");
     return Stream.of(
-        Arguments.of("P1 replies off", false, List.of(), true, person, true),
-        Arguments.of("P2 person, Master unasked", true, List.of(), false, person, true),
+        Arguments.of("P1 replies off", false, List.of(), mayReply, person, true),
+        Arguments.of("P2 person, mine keeps reply", true, List.of(), kept, person, true),
         Arguments.of(
-            "P2 person, filter matches, Master unasked",
+            "P2 person, filter matches, mine keeps reply",
             true,
             List.of("alice"),
-            false,
+            kept,
             person,
             true),
-        Arguments.of("P3 person, Master may reply", true, List.of(), true, person, false),
-        Arguments.of("P3 person, filter matches", true, List.of("alice"), true, person, false),
-        Arguments.of("P3 person, filter names another", true, List.of("bob"), true, person, true),
-        Arguments.of("B1 bot only, Master unasked", true, List.of(), false, bot, false),
-        Arguments.of("B1 bot only, filter matches", true, List.of("review-bot"), false, bot, false),
+        Arguments.of("P3 person, Master may reply", true, List.of(), mayReply, person, false),
+        Arguments.of("P3 person, filter matches", true, List.of("alice"), mayReply, person, false),
         Arguments.of(
-            "B1 bot and person, Master unasked", true, List.of(), false, bot + person, true),
+            "P3 person, filter names another", true, List.of("bob"), mayReply, person, true),
+        Arguments.of("B1 bot only, mine keeps reply", true, List.of(), kept, bot, false),
+        Arguments.of("B1 bot only, filter matches", true, List.of("review-bot"), kept, bot, false),
+        Arguments.of(
+            "B1 bot and person, mine keeps reply", true, List.of(), kept, bot + person, true),
         Arguments.of(
             "B1 bot and person, filter names the bot",
             true,
             List.of("review-bot"),
-            true,
+            mayReply,
             bot + person,
             true),
-        Arguments.of("C1 code reviewer only", true, List.of(), false, reviewer, false),
+        Arguments.of("C1 code reviewer only", true, List.of(), kept, reviewer, false),
         Arguments.of(
-            "C1 code reviewer beside a person", true, List.of(), true, reviewer + person, false),
+            "C1 code reviewer beside a person",
+            true,
+            List.of(),
+            mayReply,
+            reviewer + person,
+            false),
         Arguments.of(
             "kind unknown stays for the human whatever the Master may do",
             true,
             List.of(),
-            true,
+            mayReply,
             "## http://mr/1#note_6\nAuthor: unknown dana\n> x\nFIXED - Done.\n",
             true),
         Arguments.of(
             "unknown kind reads as a person",
             true,
             List.of(),
-            false,
+            kept,
             "## http://mr/1#note_4\nAuthor: robot\n> x\nFIXED - Done.\n",
             true),
         Arguments.of(
             "no author line reads as a person",
             true,
             List.of(),
-            false,
+            kept,
             "## http://mr/1#note_5\n> x\nFIXED - Done.\n",
             true));
   }
@@ -303,7 +311,7 @@ class ReviewDraftsTest {
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
-                  .withCodeReview(new ConfigFile.CodeReviewConfig(null, null, null, true, null)));
+                  .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, List.of(), null)));
 
       boolean held =
           new ReviewDrafts(configService, host)
@@ -320,7 +328,7 @@ class ReviewDraftsTest {
         String cell,
         boolean postReplies,
         List<String> authors,
-        boolean repliesToPeople,
+        List<String> mine,
         String drafts,
         boolean expected,
         @TempDir Path worktree)
@@ -330,9 +338,9 @@ class ReviewDraftsTest {
       when(configService.load())
           .thenReturn(
               ConfigFile.defaults()
+                  .withArbiter(new ConfigFile.ArbiterConfig("act", null, null, mine, null))
                   .withCodeReview(
-                      new ConfigFile.CodeReviewConfig(
-                          null, postReplies, authors, repliesToPeople, null)));
+                      new ConfigFile.CodeReviewConfig(null, postReplies, authors, null)));
 
       boolean held =
           new ReviewDrafts(configService, host)

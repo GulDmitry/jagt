@@ -67,9 +67,18 @@ public class StopEndings {
             VerificationBeat.cleared(reducer.gates().untold(ended, ToldOnce.Kind.VERIFY_FAILED)));
   }
 
-  /** The stop a session's report that is no wait ended: one whose trigger ends on it. */
+  /**
+   * The stop a session's report that is no wait ended: one whose trigger ends on it, or a step no
+   * one held, which the session moving past shows taken.
+   */
   public Optional<TaskStop> endOnReport(String taskId) {
-    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_REPORT, true, "");
+    return endWhen(taskId, TaskStop.Trigger.Ends.SESSION_REPORT, true, "")
+        .or(() -> endOnOwned(taskId));
+  }
+
+  /** The stop on a step no one held, ended by a read finding the step's right kept. */
+  public Optional<TaskStop> endOnOwned(String taskId) {
+    return endWhen(taskId, TaskStop.Trigger.Ends.OWNED, true, "");
   }
 
   /**

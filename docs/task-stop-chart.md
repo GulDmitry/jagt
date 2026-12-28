@@ -10,6 +10,7 @@ stateDiagram-v2
         state "DEPLOY_READ" as stop_DEPLOY_READ
         state "INPUT_READ" as stop_INPUT_READ
         state "VERIFY_READ" as stop_VERIFY_READ
+        state "OWNED" as stop_OWNED
         state "PAUSE" as stop_PAUSE
         [*] --> stop_NONE
         stop_NONE --> stop_NONE : lift
@@ -38,8 +39,15 @@ stateDiagram-v2
         stop_VERIFY_READ --> stop_NONE : lift
         stop_VERIFY_READ --> stop_NONE : VERIFY_READ ends it
         stop_VERIFY_READ --> stop_NONE : a new request voids it
+        stop_NONE --> stop_OWNED : stop ending on OWNED
+        stop_OWNED --> stop_NONE : lift
+        stop_OWNED --> stop_NONE : escalate
+        stop_OWNED --> stop_NONE : OWNED ends it
+        stop_OWNED --> stop_NONE : a new request voids it
         stop_NONE --> stop_PAUSE : stop ending on PAUSE
         stop_PAUSE --> stop_NONE : lift
+        stop_LIFT --> stop_OWNED : a loop left unlifted is no one's
+        stop_SESSION_REPORT --> stop_OWNED : a loop left unlifted is no one's
         stop_HOST_READ --> stop_NONE : always
         stop_NONE --> stop_NONE : triaged
         stop_LIFT --> stop_LIFT : triaged
@@ -48,6 +56,7 @@ stateDiagram-v2
         stop_DEPLOY_READ --> stop_DEPLOY_READ : triaged
         stop_INPUT_READ --> stop_INPUT_READ : triaged
         stop_VERIFY_READ --> stop_VERIFY_READ : triaged
+        stop_OWNED --> stop_OWNED : triaged
         stop_PAUSE --> stop_PAUSE : triaged
     }
 ```

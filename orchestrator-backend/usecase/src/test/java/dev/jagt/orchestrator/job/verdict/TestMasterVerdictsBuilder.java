@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.job.TestRolesRootBuilder.rolesRoot;
 import static dev.jagt.orchestrator.job.TestStepRelayBuilder.stepRelay;
 import static dev.jagt.orchestrator.job.verdict.TestMasterClaimsBuilder.masterClaims;
 import static dev.jagt.orchestrator.job.verdict.TestReviewPendingTaskBuilder.reviewPendingTask;
+import static dev.jagt.orchestrator.service.TestOwedStopsBuilder.owedStops;
 
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
@@ -44,7 +45,11 @@ public record TestMasterVerdictsBuilder(Path root) {
       MasterDecisions decisions,
       AgentStatusReports statusReports) {
     return new MasterVerdicts(
-        relay, ship, masterClaims().build(state, new FakeClock(), statusReports), decisions);
+        relay,
+        ship,
+        masterClaims().build(state, new FakeClock(), statusReports),
+        decisions,
+        owedStops().build(state, new FakeClock()));
   }
 
   public MasterVerdicts verdicts(
@@ -97,11 +102,12 @@ public record TestMasterVerdictsBuilder(Path root) {
   }
 
   public ConfigFile.ArbiterConfig acting() {
-    return new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    return new ConfigFile.ArbiterConfig(
+        "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
   }
 
   public ConfigFile.ArbiterConfig judging() {
-    return new ConfigFile.ArbiterConfig("judge", null, null, null, null);
+    return new ConfigFile.ArbiterConfig("judge", null, null, List.of(), null);
   }
 
   public TaskState reviewPending() {

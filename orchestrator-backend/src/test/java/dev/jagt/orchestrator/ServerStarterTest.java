@@ -92,15 +92,6 @@ class ServerStarterTest {
   }
 
   @Test
-  void theServerStarterRequiresTheHostsApprovalBeforeDeployWhereTheDesktopDoesNot() {
-    String server = SourceRoots.read(SERVER);
-    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
-
-    assertThat(server).containsPattern("(?m)^    requireApproval: true\\b");
-    assertThat(desktop).containsPattern("(?m)^  #   requireApproval: false\\b");
-  }
-
-  @Test
   void theServerStarterTurnsTheAcceptanceRoleOn() {
     String server = SourceRoots.read(SERVER);
 
@@ -108,11 +99,18 @@ class ServerStarterTest {
   }
 
   @Test
-  void theServerStarterLetsTheMasterReplyToPeopleWhereTheDesktopDoesNot() {
+  @Tag("scenario:startup/a-wait-mine-does-not-name")
+  void startersLeaveNoHumanWaitMineDoesNotName() {
     String server = SourceRoots.read(SERVER);
-    String desktop = DocFiles.markdownJoinedIn(REFERENCE);
+    String desktop = SourceRoots.read(Path.of("../jagt.desktop.yml.dist"));
 
-    assertThat(server).containsPattern("(?m)^  codeReview:\\n    repliesToPeopleUnasked: true\\b");
-    assertThat(desktop).containsPattern("(?m)^    repliesToPeopleUnasked: false\\b");
+    assertThat(server).doesNotContain("repliesToPeopleUnasked");
+    assertThat(server).containsPattern("(?m)^    requireApproval: false\\b");
+    assertThat(server).containsPattern("(?m)^      mine: \\[merge\\]");
+    assertThat(server).containsPattern("(?m)^  tracker:\\n    mode: \"off\"");
+    assertThat(desktop)
+        .containsPattern(
+            "(?m)^      mine: \\[scope, plan, replan, deploy, revert, reply, merge\\]");
+    assertThat(desktop).containsPattern("(?m)^    wakeOnReset: true\\b");
   }
 }

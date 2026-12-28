@@ -9,7 +9,9 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -101,5 +103,23 @@ class CodeReviewSettingsTest {
         new CodeReviewSettings(configService, paths, AssistantProperties.empty()).load();
 
     assertThat(read.enabled()).isEqualTo(enabled);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"ship, true", "review, false"})
+  @Tag("scenario:code-review/c2-the-read-fails-the-reviewer-is-off-or-the-diff-is-empty")
+  void unreadChangeHoldsTheShipUnlessTheHumanKeepsReview(String kept, boolean holds) {
+    when(paths.root()).thenReturn(root);
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withArbiter(
+                    ConfigFile.ArbiterConfig.defaults().withMode("act").withMine(List.of(kept))));
+
+    boolean held =
+        new CodeReviewSettings(configService, paths, AssistantProperties.empty())
+            .holdsTheUnreadShip();
+
+    assertThat(held).isEqualTo(holds);
   }
 }

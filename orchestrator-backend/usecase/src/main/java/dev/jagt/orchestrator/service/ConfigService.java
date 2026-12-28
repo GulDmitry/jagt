@@ -4,7 +4,6 @@ import dev.jagt.orchestrator.config.source.ConfigSource;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
 import dev.jagt.orchestrator.flow.Checkers;
 import dev.jagt.orchestrator.flow.LoopBreaker;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.service.stop.ActHalt;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import java.util.List;
@@ -28,7 +27,6 @@ public class ConfigService implements LoopBreaker.Current {
 
   private final JsonMapper mapper = new JsonMapper();
   private final ConfigSource source;
-  private final AgentTranscript agentRuntime;
   private final ActHalt actStops;
   private final Checkers checkers;
   private final KeptNumbers kept;
@@ -73,8 +71,7 @@ public class ConfigService implements LoopBreaker.Current {
             malformed);
       }
     }
-    return WrittenConfig.arbiterByDefault(
-        config, agentRuntime.readsWhatTheHumanTyped(), actStops.halted());
+    return WrittenConfig.halted(config, actStops.halted());
   }
 
   @Override

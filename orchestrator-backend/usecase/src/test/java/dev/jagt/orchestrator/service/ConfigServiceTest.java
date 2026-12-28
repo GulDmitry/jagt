@@ -3,11 +3,9 @@ package dev.jagt.orchestrator.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.jagt.orchestrator.config.source.keys.RenamedKeys;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.ConfigFile.ArbiterConfig;
 import dev.jagt.orchestrator.service.master.ActStops;
@@ -20,8 +18,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -36,9 +32,7 @@ class ConfigServiceTest {
   @BeforeEach
   void wireService() {
     stops = TestActStopsBuilder.actStops().withRoot(root).build();
-    service =
-        new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), mock(ActStops.class))
-            .build();
+    service = new TestDataConfigServiceBuilder(root, mock(ActStops.class)).build();
   }
 
   @Nested
@@ -130,7 +124,7 @@ class ConfigServiceTest {
       ArbiterConfig master = service.load().arbiter();
 
       assertThat(master.modeOrDefault()).isEqualTo(MasterMode.ACT);
-      assertThat(master.mineOrDefault()).containsExactly("ship");
+      assertThat(master.kept()).containsExactly("ship");
     }
 
     @Test
@@ -151,7 +145,7 @@ class ConfigServiceTest {
       ArbiterConfig master = service.load().arbiter();
 
       assertThat(master.modeOrDefault()).isEqualTo(MasterMode.JUDGE);
-      assertThat(master.mineOrDefault()).containsExactly("reply");
+      assertThat(master.kept()).containsExactly("reply");
     }
 
     @Test
@@ -170,7 +164,7 @@ class ConfigServiceTest {
 
       ArbiterConfig master = service.load().arbiter();
 
-      assertThat(master.mineOrDefault()).containsExactly("plan", "deploy", "revert");
+      assertThat(master.kept()).containsExactly("plan", "deploy", "revert");
       assertThat(master.modeOrDefault()).isEqualTo(MasterMode.ACT);
     }
 
@@ -191,7 +185,7 @@ class ConfigServiceTest {
       ArbiterConfig master = service.load().arbiter();
 
       assertThat(master.modeOrDefault()).isEqualTo(MasterMode.JUDGE);
-      assertThat(master.mineOrDefault()).containsExactly("reply");
+      assertThat(master.kept()).containsExactly("reply");
     }
   }
 
@@ -209,9 +203,9 @@ class ConfigServiceTest {
               mode: off
           """);
 
-      String mode = service.load().arbiter().mode();
+      MasterMode mode = service.load().arbiter().modeOrDefault();
 
-      assertThat(mode).isEqualTo("off");
+      assertThat(mode).isEqualTo(MasterMode.OFF);
     }
 
     @Test
@@ -220,12 +214,7 @@ class ConfigServiceTest {
       Files.writeString(configFile, "orchestrator:\n  master:\n    mode: act\n");
       Files.writeString(root.resolve("act-stopped"), "ABC-1\n");
 
-      String mode =
-          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops)
-              .build()
-              .load()
-              .arbiter()
-              .mode();
+      String mode = new TestDataConfigServiceBuilder(root, stops).build().load().arbiter().mode();
 
       assertThat(mode).isEqualTo("judge");
     }
@@ -236,8 +225,7 @@ class ConfigServiceTest {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "orchestrator:\n  master:\n    mode: act\n");
       Files.writeString(root.resolve("board-stopped"), "1000");
-      ConfigService stoppedBoard =
-          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
+      ConfigService stoppedBoard = new TestDataConfigServiceBuilder(root, stops).build();
 
       String mode = stoppedBoard.load().arbiter().mode();
 
@@ -245,33 +233,29 @@ class ConfigServiceTest {
       assertThat(Files.readString(configFile)).contains("mode: act");
     }
 
-    @ParameterizedTest
-    @CsvSource({"true, act", "false, off"})
-    void leavesTheMasterActingByDefaultOnlyWhereTheRuntimeReadsWhatTheHumanTyped(
-        boolean reads, String expected) throws Exception {
+    @Test
+    void runsNoMasterWhereTheModeIsUnset() throws Exception {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "orchestrator:\n  projects: {}\n");
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.readsWhatTheHumanTyped()).thenReturn(reads);
 
-      String mode =
-          new TestDataConfigServiceBuilder(root, runtime, mock(ActStops.class))
+      boolean running =
+          new TestDataConfigServiceBuilder(root, mock(ActStops.class))
               .build()
               .load()
               .arbiter()
-              .mode();
+              .running();
 
-      assertThat(mode).isEqualTo(expected);
+      assertThat(running).isFalse();
     }
 
     @Test
-    void leavesTheMasterOffForBlankModeWhereTheRuntimeCannotReadTheHuman() throws Exception {
+    void leavesTheMasterOffForBlankMode() throws Exception {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "orchestrator:\n  projects: {}\n  master:\n    mode: \"\"\n");
 
-      String mode = service.load().arbiter().mode();
+      MasterMode mode = service.load().arbiter().modeOrDefault();
 
-      assertThat(mode).isEqualTo("off");
+      assertThat(mode).isEqualTo(MasterMode.OFF);
     }
 
     @Test
@@ -330,8 +314,7 @@ class ConfigServiceTest {
       Files.writeString(
           configFile,
           "orchestrator:\n  projects:\n    api: {path: /srv/api, baseBranch: origin/main}\n");
-      ConfigService config =
-          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
+      ConfigService config = new TestDataConfigServiceBuilder(root, stops).build();
 
       assertThat(config.project("api").path()).isEqualTo("/srv/api");
       assertThatThrownBy(() -> config.project("web"))
@@ -516,16 +499,13 @@ class ConfigServiceTest {
     }
 
     @Test
-    void readsAnEmptySectionAsAnEmptyConfigurationWithItsMasterDefault() throws Exception {
+    void readsAnEmptySectionAsAnEmptyConfiguration() throws Exception {
       Path configFile = root.resolve("jagt.yml");
       Files.writeString(configFile, "other: 1\n");
-      AgentTranscript runtime = mock(AgentTranscript.class);
-      when(runtime.readsWhatTheHumanTyped()).thenReturn(true);
 
-      ConfigFile config = new TestDataConfigServiceBuilder(root, runtime, stops).build().load();
+      ConfigFile config = new TestDataConfigServiceBuilder(root, stops).build().load();
 
       assertThat(config.projects()).isEmpty();
-      assertThat(config.arbiter().mode()).isEqualTo("act");
     }
 
     @Test
@@ -533,9 +513,7 @@ class ConfigServiceTest {
         throws Exception {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
-          new TestDataConfigServiceBuilder(
-                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
-              .build();
+          new TestDataConfigServiceBuilder(root, stops, new KeptNumbers(reach)).build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  loopBreaker: { rounds: 7 }\n");
       live.load();
 
@@ -555,9 +533,7 @@ class ConfigServiceTest {
     void readsTheDefaultAndMarksTheBoardWhenNoValidValueWasReadBeforeTheEdit() throws Exception {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
-          new TestDataConfigServiceBuilder(
-                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
-              .build();
+          new TestDataConfigServiceBuilder(root, stops, new KeptNumbers(reach)).build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  maxTasks: 0\n");
 
       assertThat(live.load().maxTasksOrDefault()).isEqualTo(50);
@@ -570,9 +546,7 @@ class ConfigServiceTest {
     void readsNoRetentionAndMarksTheBoardWhenArchiveRetentionDaysIsZero() throws Exception {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
-          new TestDataConfigServiceBuilder(
-                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
-              .build();
+          new TestDataConfigServiceBuilder(root, stops, new KeptNumbers(reach)).build();
       Files.writeString(
           root.resolve("jagt.yml"), "orchestrator:\n  archive:\n    retentionDays: 0\n");
 
@@ -584,8 +558,7 @@ class ConfigServiceTest {
 
     @Test
     void remembersValidNumberReadWhileAnotherKeyStandsRefused() throws Exception {
-      ConfigService live =
-          new TestDataConfigServiceBuilder(root, mock(AgentTranscript.class), stops).build();
+      ConfigService live = new TestDataConfigServiceBuilder(root, stops).build();
       Files.writeString(
           root.resolve("jagt.yml"), "orchestrator:\n  maxTasks: 0\n  loopBreaker: { rounds: 7 }\n");
       live.load();
@@ -601,9 +574,7 @@ class ConfigServiceTest {
     void clearsTheBoardMarkOnTheReadThatFindsTheEditCorrected() throws Exception {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
-          new TestDataConfigServiceBuilder(
-                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
-              .build();
+          new TestDataConfigServiceBuilder(root, stops, new KeptNumbers(reach)).build();
       Files.writeString(root.resolve("jagt.yml"), "orchestrator:\n  loopBreaker: { rounds: 99 }\n");
       live.load();
 
@@ -617,9 +588,7 @@ class ConfigServiceTest {
     void refusesLiveMaxIntervalBelowTheMinIntervalInsteadOfRaisingIt() throws Exception {
       ReachLedger reach = new ReachLedger();
       ConfigService live =
-          new TestDataConfigServiceBuilder(
-                  root, mock(AgentTranscript.class), stops, new KeptNumbers(reach))
-              .build();
+          new TestDataConfigServiceBuilder(root, stops, new KeptNumbers(reach)).build();
       Files.writeString(
           root.resolve("jagt.yml"),
           "orchestrator:\n  autoReview: { minIntervalMinutes: 10, maxIntervalMinutes: 9 }\n");

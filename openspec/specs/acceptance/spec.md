@@ -83,8 +83,8 @@ Its reply is the only door that lands the task there from IN_PROGRESS.
 ### Requirement: A decline is read back to acceptance
 A session's `no_changes` reply to an `acceptance-round` SHALL be read back to acceptance once the session has replied:
 acceptance accepts it, which ends the check `declined`, or disputes it with the evidence against it. A first dispute SHALL be a question on
-the DEPLOYED card. The Master in `act` answers it unless the human keeps answering, else the human does. A second dispute SHALL be a question
-only the human answers. After it nothing is read for that deploy.
+the DEPLOYED card, the Master's in `act` unless you keep `answer`. A second dispute SHALL be yours alone where `mine` keeps `accept`,
+else asked as the first. After it nothing is read for that deploy.
 
 #### Scenario: Acceptance accepts the reason
 - **WHEN** the session answers an `acceptance-round` with `no_changes` and acceptance finds no evidence against its reason
@@ -95,7 +95,7 @@ only the human answers. After it nothing is read for that deploy.
 
 #### Scenario: Acceptance disputes again
 - **WHEN** the session replies `no_changes` once more and acceptance disputes it again
-- **THEN** the question waits for the human alone and acceptance reads nothing after it
+- **THEN** with `mine: [accept]` the question waits for you alone, else as the first; acceptance reads nothing after it
 
 ### Requirement: Acceptance holds the turn while it reads
 An acceptance run SHALL hold the task's turn from its start until it answers, so the board shows the agent at work.

@@ -23,8 +23,5 @@ task once (`MasterDeployJob`). It SHALL deploy nothing while checks nobody ran s
 - **WHEN** a verdict stands **THEN** `MasterReaction.react` alone decides what the Master does about it
   ([0378](../../../docs/decisions/0378-a-masters-reaction-to-a-standing-verdict-is-one-pure-function.md)), the jobs only execute it
 - **WHEN** a verdict is read again on a later tick **THEN** the Master acts on it at most once per round; a ready ship is retried until it ships
-- **WHEN** you keep a gate, the plan gate or `mine: [ship]` **THEN** no reaction of the Master presses it
-- **WHEN** a verdict is unread **THEN** the Master moves no status and leaves the round to you
-#### Scenario: A round read ready with the ship not kept is the Master's card
-- **WHEN** the Master read a round `ready` and `mine` keeps no `ship` **THEN** the card stays the Master's, on the board and on the reconcile tick
-- **WHEN** `mine: [ship]` **THEN** the round it read is yours
+- **WHEN** you keep a gate, the plan gate or `mine: [ship]` **THEN** no reaction of the Master presses it and the round it read is yours
+- **WHEN** a verdict is unread **THEN** the Master moves no status and leaves the round to you; a round it read and may move on stays its card

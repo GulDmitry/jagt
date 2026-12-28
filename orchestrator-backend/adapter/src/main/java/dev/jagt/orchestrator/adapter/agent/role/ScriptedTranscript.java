@@ -15,11 +15,6 @@ public final class ScriptedTranscript implements AgentTranscript {
   }
 
   @Override
-  public boolean readsWhatTheHumanTyped() {
-    return true;
-  }
-
-  @Override
   public Reading<Long> lastSessionActivity(Path worktree) {
     return new Reading.Gone<>();
   }

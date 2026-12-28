@@ -77,16 +77,9 @@ final class WrittenConfig {
     return merged;
   }
 
-  /**
-   * Unset, the Master acts where the runtime reads the human's words, else is off; a stopped act
-   * judges.
-   */
-  static ConfigFile arbiterByDefault(ConfigFile config, boolean readsHumanWords, boolean halted) {
-    ConfigFile.ArbiterConfig written = config.arbiter();
-    ConfigFile.ArbiterConfig master =
-        written.mode() != null && !written.mode().isBlank()
-            ? written
-            : written.withMode((readsHumanWords ? MasterMode.ACT : MasterMode.OFF).id());
+  /** A stopped act judges. */
+  static ConfigFile halted(ConfigFile config, boolean halted) {
+    ConfigFile.ArbiterConfig master = config.arbiter();
     return config.withArbiter(
         master.acts() && halted ? master.withMode(MasterMode.JUDGE.id()) : master);
   }

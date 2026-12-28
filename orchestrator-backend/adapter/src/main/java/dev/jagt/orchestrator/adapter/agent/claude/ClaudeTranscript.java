@@ -36,11 +36,6 @@ final class ClaudeTranscript implements AgentTranscript {
         context.withBriefLines(typedByJagt));
   }
 
-  @Override
-  public boolean readsWhatTheHumanTyped() {
-    return true;
-  }
-
   /**
    * The prompt cache lifetime, documented at
    * https://code.claude.com/docs/en/prompt-caching#cache-lifetime.

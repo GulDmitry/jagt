@@ -27,3 +27,4 @@ stopped-budget
 stopped-protected-path
 stopped-loop
 stopped-infra
+stopped-unowned

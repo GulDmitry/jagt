@@ -107,7 +107,7 @@ class CheckerOutcomesLogTest {
   void logsTheDisputeAsTheQuestionWhenAcceptanceDisputesTheDecline() {
     AcceptanceDecline decline = new AcceptanceDecline(TIP, "", "the page still 500s");
     try (FakeLogCapture log = new FakeLogCapture(AcceptanceEnded.class)) {
-      outcomes.declined("ABC-42", decline, false);
+      outcomes.declined("ABC-42", decline, false, false);
 
       assertThat(log.events())
           .singleElement()
@@ -128,7 +128,7 @@ class CheckerOutcomesLogTest {
   void logsTheDisputeAsTheQuestionWhenAcceptanceDisputesAgain() {
     AcceptanceDecline decline = new AcceptanceDecline(TIP, "", "the page still 500s");
     try (FakeLogCapture log = new FakeLogCapture(AcceptanceEnded.class)) {
-      outcomes.declined("ABC-42", decline, true);
+      outcomes.declined("ABC-42", decline, true, true);
 
       assertThat(log.events())
           .singleElement()

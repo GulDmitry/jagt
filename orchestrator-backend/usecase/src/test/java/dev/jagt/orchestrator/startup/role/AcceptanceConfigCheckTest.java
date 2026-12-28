@@ -3,10 +3,8 @@ package dev.jagt.orchestrator.startup.role;
 import static dev.jagt.orchestrator.startup.StartupConfigWorldModel.startupConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 import dev.jagt.orchestrator.config.declared.LaunchProperties;
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.host.Problem;
 import dev.jagt.orchestrator.startup.Misconfigured;
 import dev.jagt.orchestrator.startup.StartupConfigWorldModel;
@@ -32,7 +30,7 @@ class AcceptanceConfigCheckTest {
   @BeforeEach
   void checkOverTheTempRoot() {
     StartupConfigWorldModel config = startupConfig().withRoot(root);
-    check = new AcceptanceConfigCheck(config.build(mock(AgentTranscript.class)), config.paths());
+    check = new AcceptanceConfigCheck(config.build(), config.paths());
   }
 
   @ParameterizedTest

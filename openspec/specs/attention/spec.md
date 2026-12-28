@@ -135,13 +135,13 @@ Master read the round and left it, in `judge`) or `STATUS` (the status is theirs
 `state.json` until a write shows the turn gone, a restart included. Closing logs `human wait closed`.
 #### Scenario: A question is answered, a restart between
 - **WHEN** a session asks, jagt restarts, the session works on **THEN** one `QUESTION` interval runs from the ask to the answer
-
 ### Requirement: Red checks are the session's
 At `verifying` jagt SHALL run the project's `verifyCommand`, a red run going to the session, not you. A deployed change MUST be checked by its session
-once per deploy, a failure its new round ([task-flow](../task-flow/spec.md)).
-#### Scenario: A red verification
-- **WHEN** the run goes red **THEN** the session gets it
-
+once per deploy, a failure its new round ([task-flow](../task-flow/spec.md)). In `act`, `CI_FAILED` and `DEPLOY_CONFLICT` SHALL be the
+session's turn; `REVERTED` is yours where `mine` keeps `revert` or `replan` or the Master does not act, else it stops `UNOWNED` naming `replan`.
+#### Scenario: A status no right names
+- **WHEN** the run goes red, or ABC-42 is `CI_FAILED` or `DEPLOY_CONFLICT` in `act` **THEN** the session holds its turn, whatever `mine` names
+- **WHEN** ABC-42 is reverted in `act` **THEN** it is your turn where `mine` names `replan`, else it stops `UNOWNED` naming `replan`
 ### Requirement: Focus reaches a session's window
 `focus <task>` SHALL select the agent's window and raise the viewer, or say why not. The agent MUST live in tmux: a closed viewer stops nothing; after
 a backend restart the next call reaches the new process. Who may reach the board, which can deploy, is

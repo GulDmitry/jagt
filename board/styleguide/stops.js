@@ -116,6 +116,12 @@ const STOPS = [
     "task budget spent",
     "Raise the limit the evidence names in jagt.yml and restart jagt, or close the task: a lift under the same limit stops it again",
   ],
+  [
+    "UNOWNED",
+    "GUARD",
+    "no one holds this step",
+    "Make the step yourself, or keep the right the evidence names in roles.master.mine",
+  ],
   ["PAUSE", "PAUSE", "you paused it", "Look at what you paused it for"],
 ];
 

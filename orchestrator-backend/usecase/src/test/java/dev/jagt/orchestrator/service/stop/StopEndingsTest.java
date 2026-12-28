@@ -163,6 +163,12 @@ class StopEndingsTest {
             TaskStop.Trigger.WAIT,
             (Function<StopEndings, Optional<TaskStop>>) endings -> endings.endOnReport("ABC-42")),
         Arguments.of(
+            TaskStop.Trigger.UNOWNED,
+            (Function<StopEndings, Optional<TaskStop>>) endings -> endings.endOnReport("ABC-42")),
+        Arguments.of(
+            TaskStop.Trigger.UNOWNED,
+            (Function<StopEndings, Optional<TaskStop>>) endings -> endings.endOnOwned("ABC-42")),
+        Arguments.of(
             TaskStop.Trigger.INFRA,
             (Function<StopEndings, Optional<TaskStop>>)
                 endings ->

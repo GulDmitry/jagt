@@ -45,7 +45,7 @@ class FinishedArtifactsTest {
   void finishedTaskWithAnEmptyWorktree() throws Exception {
     paths = orchestratorPaths().withRoot(root).build();
     state = stateService().withRoot(root).build();
-    config = configService().withRoot(root).build(mock());
+    config = configService().withRoot(root).build();
     worktree = root.resolve("ABC-42-proj");
     Files.createDirectories(worktree);
     task =

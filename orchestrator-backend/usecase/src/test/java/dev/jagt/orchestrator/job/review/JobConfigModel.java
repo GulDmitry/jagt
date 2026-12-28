@@ -1,5 +1,7 @@
 package dev.jagt.orchestrator.job.review;
 
+import static org.mockito.Mockito.mock;
+
 import dev.jagt.orchestrator.config.OrchestratorProperties;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.source.ConfigSource;
@@ -11,6 +13,7 @@ import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.KeptNumbers;
 import dev.jagt.orchestrator.service.master.ActStops;
 import dev.jagt.orchestrator.service.master.ActStrikeRecord;
+import dev.jagt.orchestrator.service.master.BrakeStops;
 import dev.jagt.orchestrator.service.master.MasterBrake;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.stop.board.BoardStop;
@@ -38,9 +41,11 @@ record JobConfigModel(
     ConfigService config =
         new ConfigService(
             new ConfigSource(paths, new FakeConfigInputs()),
-            runtime,
             new ActStops(
-                new MasterBrake(paths.markerPaths(), new ActStrikeRecord(paths.markerPaths())),
+                new MasterBrake(
+                    paths.markerPaths(),
+                    new ActStrikeRecord(paths.markerPaths()),
+                    mock(BrakeStops.class)),
                 new BoardStop(paths.markerPaths(), clock)),
             new Checkers(new TaskChart(Composition.builtIn())),
             new KeptNumbers(new ReachLedger()));

@@ -1,5 +1,6 @@
 package dev.jagt.orchestrator.job.conflict;
 
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.flow.TaskReducer;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
@@ -80,6 +81,13 @@ class ConflictStall {
           .conflictReferred(seen, "The " + kindOf(seen) + " conflict stalled: " + reason, now);
     }
     TaskState stalled = reducer.deploys().deployStepped(seen, new DeployStep.Told(reason), now);
+    Optional<String> unowned =
+        config.load().arbiter().answerHeldByNoOne("the conflict stalled: " + reason);
+    if (unowned.isPresent()) {
+      return reducer
+          .books()
+          .stopOwed(stalled, StepPolicy.stop(StepPolicy.StopRow.UNOWNED.due(unowned.get()), now));
+    }
     stalled.work().currentConflict(stalled.standing()).map(Conflict::told).ifPresent(told::set);
     return stalled;
   }
@@ -95,7 +103,7 @@ class ConflictStall {
 
   /**
    * The question a session would put here, were it the one asking, goes to the Master: the same
-   * fact {@code MasterAnswerJob} answers by.
+   * fact {@code MasterQuestionJob} answers by.
    */
   private boolean arbiterAnswers(TaskState task) {
     return !task.standing().report().asks()

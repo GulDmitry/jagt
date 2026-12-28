@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.service.review;
 
 import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.CodeReviewConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.TaskState;
@@ -53,13 +54,13 @@ public class ReviewDrafts {
   }
 
   private boolean heldForHuman(ReplyBlocks.Block block) {
-    CodeReviewConfig config = configService.load().codeReview();
+    ConfigFile file = configService.load();
+    CodeReviewConfig config = file.codeReview();
     return switch (block.kind()) {
       case REVIEWER -> false;
       case UNKNOWN -> true;
       case BOT -> !DraftFiles.postedByShip(block, config);
-      case PERSON ->
-          !DraftFiles.postedByShip(block, config) || !config.repliesToPeopleUnaskedOrDefault();
+      case PERSON -> !DraftFiles.postedByShip(block, config) || !file.arbiter().mayReply();
     };
   }
 

@@ -36,6 +36,7 @@ public class MasterBrake {
 
   private final MarkerPaths markers;
   private final ActStrikeRecord strikeRecord;
+  private final BrakeStops brakeStops;
   private final Map<String, Seen> seen = new HashMap<>();
   private final Set<String> strikes = new LinkedHashSet<>();
   private boolean begun;
@@ -68,6 +69,7 @@ public class MasterBrake {
   public synchronized boolean restore() {
     strikes.clear();
     keep();
+    brakeStops.restored();
     try {
       boolean was = Files.deleteIfExists(markers.actStopped());
       log.atInfo().setMessage("master act restored").addKeyValue("previous", was).log();
@@ -147,8 +149,9 @@ public class MasterBrake {
           .setMessage("master act stopped")
           .addKeyValue("tasks", List.copyOf(strikes))
           .addKeyValue("cause", STRIKES + " tasks in a row the Master moved ended badly")
-          .addKeyValue("effect", "the Master judges until the human runs `act`")
+          .addKeyValue("effect", "the Master judges and each open task stops unowned until `act`")
           .log();
+      brakeStops.halted(STRIKES + " tasks in a row the Master moved ended badly");
     }
     strikes.clear();
     keep();

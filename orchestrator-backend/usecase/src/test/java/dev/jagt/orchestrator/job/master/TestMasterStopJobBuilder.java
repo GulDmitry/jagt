@@ -36,7 +36,7 @@ public record TestMasterStopJobBuilder(
   public static TestMasterStopJobBuilder masterStopJob() {
     return new TestMasterStopJobBuilder(
         "act",
-        null,
+        List.of("scope", "plan", "replan", "deploy", "revert"),
         TaskStatus.IN_PROGRESS,
         new TaskStop(TaskStop.Trigger.ROUNDS, 5, "verify sent 3 rounds"),
         Master.defaults(),

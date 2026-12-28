@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class SpecGovernsTest {
 
-  private static final long UNGOVERNED = 1276;
+  private static final long UNGOVERNED = 1274;
 
   @Test
   void everyGlobThatGovernsMatchesFilesOfTheTree() {

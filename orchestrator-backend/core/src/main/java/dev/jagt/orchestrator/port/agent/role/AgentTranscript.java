@@ -35,11 +35,6 @@ public interface AgentTranscript {
     return new Reading.Gone<>();
   }
 
-  /** Whether {@link #humanSaid} can answer at all. */
-  default boolean readsWhatTheHumanTyped() {
-    return false;
-  }
-
   /**
    * Whether a conversation's cache goes cold after {@code cacheLifetime}; false where none does.
    */

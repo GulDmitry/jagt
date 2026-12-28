@@ -4,7 +4,6 @@ import static dev.jagt.orchestrator.adapter.flows.TestAcceptanceRoleSettingsBuil
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.service.master.ActStops;
 import dev.jagt.orchestrator.service.reach.ReachLedger;
@@ -19,7 +18,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class RoleFolderReachTest {
 
-  private final AgentTranscript agentRuntime = mock(AgentTranscript.class);
   private final ActStops actStops = mock(ActStops.class);
 
   @ParameterizedTest
@@ -36,7 +34,7 @@ class RoleFolderReachTest {
       })
   void anEnabledRoleWhoseFolderCannotRunCheckIsOneMarkOnTheBoardsHead(
       String written, String said, @TempDir Path root) throws Exception {
-    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(agentRuntime, actStops);
+    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(actStops);
     Files.writeString(root.resolve("roles/acceptance/role.yml"), written + "\n");
 
     ReachLedger reach = new ReachLedger();
@@ -53,7 +51,7 @@ class RoleFolderReachTest {
   @Test
   void theMarkEndsOnTheFirstReadAfterTheFolderNamesAnEnvironment(@TempDir Path root)
       throws Exception {
-    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(agentRuntime, actStops);
+    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(actStops);
     ReachLedger reach = new ReachLedger();
     new RoleFolderReach(settings, reach).run();
     Files.writeString(
@@ -66,7 +64,7 @@ class RoleFolderReachTest {
 
   @Test
   void folderNamingAnEnvironmentAndAnMcpServerRaisesNoMark(@TempDir Path root) throws Exception {
-    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(agentRuntime, actStops);
+    RoleKits settings = acceptanceRoleSettings().withRoot(root).build(actStops);
     Files.writeString(
         root.resolve("roles/acceptance/role.yml"),
         "{environments: [{url: a}], tools: {mcp: [mcp__logs]}}\n");
@@ -83,7 +81,7 @@ class RoleFolderReachTest {
         acceptanceRoleSettings()
             .withRoot(root)
             .withJagtYml("orchestrator:\n  projects: {}\n")
-            .build(agentRuntime, actStops);
+            .build(actStops);
     ReachLedger reach = new ReachLedger();
     new RoleFolderReach(settings, reach).run();
 

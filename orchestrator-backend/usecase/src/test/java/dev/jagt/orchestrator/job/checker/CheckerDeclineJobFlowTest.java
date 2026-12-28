@@ -20,6 +20,7 @@ import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -55,7 +56,8 @@ class CheckerDeclineJobFlowTest {
   @Test
   void endsTheCheckDeclinedAndAsksNobodyWhereAcceptanceHasNoDispute() {
     AcceptanceEnding ending =
-        outcomes.declined("ABC-42", new AcceptanceDecline("proj@0123456789abcdef", "", ""), false);
+        outcomes.declined(
+            "ABC-42", new AcceptanceDecline("proj@0123456789abcdef", "", ""), false, false);
 
     assertThat(ending).isEqualTo(AcceptanceEnding.DECLINED);
     assertThat(state.task("ABC-42").orElseThrow().standing().report()).isEqualTo(AgentReport.PLAIN);
@@ -67,6 +69,7 @@ class CheckerDeclineJobFlowTest {
         outcomes.declined(
             "ABC-42",
             new AcceptanceDecline("proj@0123456789abcdef", "", "GET /list still unsorted"),
+            false,
             false);
 
     TaskState asked = state.task("ABC-42").orElseThrow();
@@ -76,12 +79,14 @@ class CheckerDeclineJobFlowTest {
     assertThat(asked.standing().message()).contains("GET /list still unsorted");
   }
 
+  @Tag("scenario:acceptance/acceptance-disputes-again")
   @Test
-  void putsSecondDisputeWhereOnlyTheHumanAnswersIt() {
+  void putsSecondDisputeWhereOnlyTheHumanAnswersItWhereTheyKeepAccept() {
     AcceptanceEnding ending =
         outcomes.declined(
             "ABC-42",
             new AcceptanceDecline("proj@0123456789abcdef", "", "still unsorted after the answer"),
+            true,
             true);
 
     assertThat(ending).isEqualTo(AcceptanceEnding.ESCALATED);
@@ -89,10 +94,26 @@ class CheckerDeclineJobFlowTest {
         .isEqualTo(AgentReport.PERMISSION);
   }
 
+  @Tag("scenario:acceptance/acceptance-disputes-again")
+  @Test
+  void putsSecondDisputeAsQuestionTheMasterAnswersWhereYouKeepNoAccept() {
+    AcceptanceEnding ending =
+        outcomes.declined(
+            "ABC-42",
+            new AcceptanceDecline("proj@0123456789abcdef", "", "still unsorted after the answer"),
+            true,
+            false);
+
+    assertThat(ending).isEqualTo(AcceptanceEnding.ESCALATED);
+    assertThat(state.task("ABC-42").orElseThrow().standing().report())
+        .isEqualTo(AgentReport.QUESTION);
+  }
+
   @Test
   void dropsDisputeOnShaThatIsNoLongerTheDeployTip() {
     AcceptanceEnding ending =
-        outcomes.declined("ABC-42", new AcceptanceDecline("proj@fedcba9876543210", "", "x"), false);
+        outcomes.declined(
+            "ABC-42", new AcceptanceDecline("proj@fedcba9876543210", "", "x"), false, false);
 
     assertThat(ending).isEqualTo(AcceptanceEnding.DROPPED);
     assertThat(state.task("ABC-42").orElseThrow().standing().report()).isEqualTo(AgentReport.PLAIN);

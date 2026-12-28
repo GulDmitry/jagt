@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.notify.template.sphere;
 
 import dev.jagt.orchestrator.flow.Move;
+import dev.jagt.orchestrator.flow.role.Arbiter;
 import dev.jagt.orchestrator.service.ConfigFile.NotificationsConfig.StopDef;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.NextMove;
@@ -17,6 +18,8 @@ import org.jspecify.annotations.Nullable;
 
 /** The placeholders about the task and the point told for it. */
 final class TaskSphere {
+
+  private static final String UNOWNED_WHO = "nobody: roles." + Arbiter.ID + ".mine";
 
   private TaskSphere() {}
 
@@ -56,7 +59,7 @@ final class TaskSphere {
     return StopReason.of(stop.trigger())
         .map(reason -> defs.get(reason.id()))
         .map(StopDef::role)
-        .orElse("");
+        .orElse(stop.trigger() == TaskStop.Trigger.UNOWNED ? UNOWNED_WHO : "");
   }
 
   private static String lastLine(TaskState task) {

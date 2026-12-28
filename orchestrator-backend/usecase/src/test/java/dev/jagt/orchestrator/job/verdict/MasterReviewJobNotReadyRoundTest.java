@@ -61,7 +61,9 @@ class MasterReviewJobNotReadyRoundTest {
   @Test
   void actsOnTheVerdictWrittenAboutTheRoundInsteadOfAskingAgain() {
     reviews.write("ABC-1", back, bareMasterReview().withRound(5).build(), "");
-    ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    ConfigFile.ArbiterConfig master =
+        new ConfigFile.ArbiterConfig(
+            "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
     TaskState written = state.task("ABC-1").orElseThrow();
     when(verdicts.act(eq("ABC-1"), eq(written), any(MasterVerdict.class), eq(master)))
@@ -91,7 +93,9 @@ class MasterReviewJobNotReadyRoundTest {
   @Test
   void asksAgainWhenTheOnlyVerdictWasAskedAboutAnEarlierHandBack() {
     reviews.write("ABC-1", back, bareMasterReview().withRound(3).build(), "");
-    ConfigFile.ArbiterConfig master = new ConfigFile.ArbiterConfig("act", null, null, null, null);
+    ConfigFile.ArbiterConfig master =
+        new ConfigFile.ArbiterConfig(
+            "act", null, null, List.of("scope", "plan", "replan", "deploy", "revert"), null);
     when(config.load()).thenReturn(ConfigFile.defaults().withArbiter(master));
 
     job.run();

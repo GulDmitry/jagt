@@ -14,11 +14,9 @@ A `claude.command` bare name not on PATH is refused: the headless reads start it
 - **WHEN** something the setup needs is missing or wrong, such as an unknown `agent.cli` or a moved `agentDisabledPlugins`, and you start jagt
 - **THEN** it is refused with every problem at once, each naming its key: an unknown `agent.cli` its value, a moved one its new place
 #### Scenario: Checks off, cases missing
-- **WHEN** you start jagt with the checks off and no case file in its root
-- **THEN** it is refused, naming the steps no case sends
+- **WHEN** you start jagt with the checks off and no case file in its root **THEN** it is refused, naming the steps no case sends
 #### Scenario: The board port is held
-- **WHEN** another jagt or process listens on the board port, and you start jagt
-- **THEN** it exits at once with one line naming the port, and logs no ERROR and no stack
+- **WHEN** another jagt or process holds the board port **THEN** jagt exits at once, one line naming the port, no ERROR, no stack
 #### Scenario: Linux with the platform unset
 - **WHEN** you start jagt on Linux with the platform left unset **THEN** it starts with the Linux drivers
 #### Scenario: A platform other than the machine's
@@ -54,17 +52,20 @@ See [components](../../../docs/rules/components.md#whoever-works-on-jagt-reads-t
 
 ### Requirement: The steps the Master leaves you are checked at start
 `roles.master.mine` SHALL name only `task/master/MasterRight` steps, `TaskAction` ids or `GlobalCommand` ids (`command/master/MasterMineCheck`),
-and in `act` `deploy` and `revert` both or neither (`startup/role/MasterCheck`); anything else SHALL refuse the start.
+and in `act` `deploy` and `revert` both or neither. A human's wait SHALL need its right in `mine` (`startup/role/MasterCheck`).
+Else, or `mode`, `mine` or `tracker.mode` unset or blank, the start SHALL be refused.
 #### Scenario: A misspelled step
-- **WHEN** `roles.master.mine` names a word that is no step and no verb - **THEN** the start is refused, naming the words there are
+- **WHEN** `mine` names no step or verb, or `mode`, `mine` or `tracker.mode` is unset **THEN** the start is refused, naming the words or the key
+#### Scenario: A blank mode is refused
+- **WHEN** `mode` or `tracker.mode` is blank, as a bare `off` reads **THEN** the start is refused naming the key and `act`, `judge`, `"off"`
 #### Scenario: Keeping deploy but not revert
-- **WHEN** `roles.master.mine` names `deploy` without `revert` in `roles.master.mode: act`
-- **THEN** the start is refused: both write the same shared branch
+- **WHEN** `roles.master.mine` names `deploy` without `revert` in `act` **THEN** the start is refused: both write the same shared branch
+#### Scenario: A wait mine does not name
+- **WHEN** `deploy.requireApproval` is true but not `approve`, or `usageLimits.wakeOnReset` false but not `lift` **THEN** it is refused naming both
 
 ### Requirement: The Master is configured under its role
-The Master SHALL be configured under `orchestrator.roles.master`, with `mode`, `model`, `brief` and `mine`. The old
-`orchestrator.master` key SHALL still be read; `roles.master` wins field by field and the old key fills each field it leaves unwritten.
-Reading the old key logs one deprecation line and is never a startup problem.
+The Master SHALL be configured under `orchestrator.roles.master`: `mode`, `model`, `brief`, `mine`. The old `orchestrator.master` key SHALL
+still be read, filling each field `roles.master` leaves unwritten; reading it logs one deprecation line and is never a startup problem.
 #### Scenario: Only the old key
 - **WHEN** `jagt.yml` writes `master: {mode: act}` and no `roles.master` - **THEN** the Master acts, and one deprecation line is logged
 #### Scenario: Both keys

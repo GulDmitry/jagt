@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import dev.jagt.orchestrator.port.agent.role.AgentTranscript;
 import dev.jagt.orchestrator.port.reach.Reach;
 import dev.jagt.orchestrator.port.reach.ReachLost;
 import dev.jagt.orchestrator.testing.FakeClock;
@@ -36,7 +35,7 @@ class ArchiveTrimmingUnreadableTest {
         new ArchiveTrimming(
             orchestratorPaths().withRoot(root).build().layout(),
             clock,
-            configService().withRoot(root).build(mock(AgentTranscript.class)),
+            configService().withRoot(root).build(),
             reach);
   }
 

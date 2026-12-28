@@ -4,7 +4,6 @@
 Holds the Master, the headless reader judging each round and acting in act; read it before changing what it judges or presses.
 
 ## Requirements
-
 ### Requirement: The Master is a headless run per role, not a window
 One headless run per brief role SHALL read each round in the worktrees and present `agent.sandbox.allowWrite` dirs, loading no worktree setting. jagt
 SHALL store each answer with the hand-back it asked about (`MasterReview`), `master-review.md` only its rendering; a round SHALL cost one heavy read
@@ -23,37 +22,33 @@ per role, charged as `master`, later roles reading the cached round; its 12th to
 - **THEN** a `# skipped` line names its reason and replaces its read; unread paths, no role left, or no code host, read every role
 - **WHEN** a role has `applies` globs **THEN** the round quotes it only the file diffs under them; one matching none is quoted no diff, told so
 - **WHEN** a session hands back a round **THEN** its `<self_review>` reads it first, then the Master by the same roles unless its brief names others
-
 ### Requirement: The Master judges by a brief
 The Master SHALL judge by `roles.master.brief`, else the first that exists of `roles/master/brief.md` and `roles/master/brief.md.dist`
 (`MasterBriefs.file`); a named brief missing SHALL refuse the start.
 #### Scenario: No brief copied
 - **WHEN** no brief is copied **THEN** the shipped one judges
-
 ### Requirement: The human's own word stands over the Master
 Every read SHALL quote the human's own words to the session (`AgentTranscript.humanSaid`), messages queued mid-turn included, overruling any decision
 taken for them ([0010](../../../docs/decisions/0010-the-humans-own-word-stands-over-the-master.md)). A quote of theirs the read lacks SHALL be theirs
 to confirm, never a ground to decide.
 #### Scenario: The human's words
-- **WHEN** reading them fails **THEN** the round stops
-- **WHEN** the human types "keep the remap" mid-turn **THEN** `humanSaid` and `read_transcript` carry it
+- **WHEN** the human types "keep the remap" mid-turn **THEN** `humanSaid` and `read_transcript` carry it; a failed read stops the round
 - **WHEN** a session quotes the human and `<human_said>` lacks the quote **THEN** the Master decides nothing and asks the human
-
 ### Requirement: In act the Master moves for you
 With `roles.master.mode: act` the Master SHALL ship a `ready` round once its verification passed, approve a holding plan as `approve-plan`
 does, and answer a question. It SHALL press `add-repo` for a repository a session asked for (`MasterRepoJob`) and deploy a `REVIEWED` or `APPROVED`
 task once (`MasterDeployJob`). It SHALL deploy nothing while checks nobody ran stand. It SHALL decide a stop for a suspected loop
-([task-stops](../task-stops/spec.md)). Unset, it is `act`.
+([task-stops](../task-stops/spec.md)).
 #### Scenario: What it presses in act
 - **WHEN** a write is drafted or a loop suspected **THEN** it presses `approve-post` or decides the stop unless `mine: [approve-post]`, `mine: [lift]`
 - **WHEN** a task reaches `REVIEWED` or `APPROVED`
-- **THEN** it deploys, never reverts, unless `mine: [deploy]`; unset is `mine: [scope, plan, replan, deploy, revert]`, `[]` hands it the press
+- **THEN** it deploys unless `mine: [deploy, revert]`, never reverts; `[]` hands it the press, an unset `mine` read live keeps every step
 - **WHEN** the press is refused, as a deploy of ABC-42 with no commit beyond dev, or ends with the outcome NOTHING
 - **THEN** one WARN names the task, the verb and the cause, no ERROR; the other tasks of the tick are still served
 - **WHEN** a hand-back has nothing new to ship: branch pushed unchanged, nothing uncommitted, no replies drafted, a request recorded
 - **THEN** it waits on the request's checks (`CI_POLLING`), the next read lands `REVIEWED`, the Master deploys; unpushed or uncommitted work is due
-- **WHEN** its pre-ship read is pending, the replies drafted are held for you, or nothing is new and no request is recorded
-- **THEN** it presses nothing and the task waits for you; the read recorded makes it press once; a standing cause logs once
+- **WHEN** its pre-ship read is pending, the replies drafted are held and `mine: [reply]`, or nothing is new and no request is recorded
+- **THEN** it presses nothing, the task waits, its read presses once, a standing cause logs once; no `reply` in `mine` stops it `UNOWNED`
 - **WHEN** the Master presses `ship` on ABC-42 at `VERIFYING` **THEN** `FlowRules` declines it until the run passed; your own `ship` goes through
 - **WHEN** the task carries `unverified: [lint]` and no pipeline read on its head is green
 - **THEN** neither the Master nor `deploy.onApproval` deploys it; a green read releases it, and your own `deploy` is the acceptance
@@ -62,12 +57,8 @@ task once (`MasterDeployJob`). It SHALL deploy nothing while checks nobody ran s
 - **WHEN** a verdict stands **THEN** `MasterReaction.react` alone decides what the Master does about it
   ([0378](../../../docs/decisions/0378-a-masters-reaction-to-a-standing-verdict-is-one-pure-function.md)), the jobs only execute it
 - **WHEN** a verdict is read again on a later tick **THEN** the Master acts on it at most once per round; a ready ship is retried until it ships
-- **WHEN** you keep a gate, the plan gate or `mine: [ship]` **THEN** no reaction of the Master presses it
-- **WHEN** a verdict is unread **THEN** the Master moves no status and leaves the round to you
-#### Scenario: A round read ready with the ship not kept is the Master's card
-- **WHEN** the Master read a round `ready` and `mine` keeps no `ship` **THEN** the card stays the Master's, on the board and on the reconcile tick
-- **WHEN** `mine: [ship]` **THEN** the round it read is yours
-
+- **WHEN** you keep a gate, the plan gate or `mine: [ship]` **THEN** no reaction of the Master presses it and the round it read is yours
+- **WHEN** a verdict is unread **THEN** the Master moves no status and leaves the round to you; a round it read and may move on stays its card
 ### Requirement: The human keeps what mine and humanPaths name
 `roles.master.mine` SHALL name the steps (`task/master/MasterRight`) and verbs the human keeps, any `TaskAction` or `GlobalCommand` id. `humanPaths`
 keeps a task's ship and deploy where it changes a path they name (`HumanPaths`). The Master SHALL press every other verb through `press_task` and
@@ -78,10 +69,11 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** `humanPaths: ["**/auth/**"]` names a changed path, or the paths are unread **THEN** it presses neither; the Master's log names the path
 #### Scenario: A round kept for you
 - **WHEN** `mine: [review]` and a session hands back **THEN** the Master reads no round and the card is yours
-- **AND** the session is not told to wait; a plan is read as ever
+- **AND** the session is told you read the round, naming `roles.master.mine`; a plan is read as ever
 #### Scenario: A verb pressed or kept
 - **WHEN** the Master presses `trust`, `lift`, `pause`, `done` or `remove-repo` and a Master case allows it at the status
-- **THEN** it runs as a human's press, stamped the Master's; where `mine` names the verb it is refused with `ACTION_NOT_AVAILABLE`
+- **THEN** it runs as a human's press, stamped the Master's; a verb `mine` names, as `mine: [done]`, is refused with `ACTION_NOT_AVAILABLE`
+- **AND** `mine: [merge, accept]` keeps jagt's own requests outside a task and an acceptance verdict disputed twice yours
 #### Scenario: A command is closed to the Master
 - **WHEN** the Master runs `do`, `resume`, `act` or `jobs` **THEN** the first three are refused with their own reason, `jobs` runs as its own
 #### Scenario: A session asks for a repository, or it is kept for you
@@ -93,7 +85,7 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **AND** a ticket the question names is read from the tracker and answered by its status; unreadable, the question is yours
 - **AND** asked which of the ticket's own routes to take, it picks the one needing no right the session lacks, and says why.
   Where it could mean "switch" or "add beside", it decides as you would, sent back as a finding.
-- **AND** before it asks you, it searches the plan, notes, decisions and code and answers what one settles, citing the file; else you
+- **AND** before it asks you, it searches the plan, notes, decisions and code and answers what one settles, citing the file; else it stops `UNOWNED`
 - **AND** a fact asked naming no searched source is answered "find it", never relayed ([judgement-resilience](../judgement-resilience/spec.md))
 - **AND** at `SHIPPING` or `DEPLOY_CONFLICT` the answer goes under the ship or hand-off in `task_context.md`, which still stands
 #### Scenario: The answer is a move the Master holds
@@ -114,15 +106,13 @@ keeps a task's ship and deploy where it changes a path they name (`HumanPaths`).
 - **WHEN** every role fails to read a plan or round, or none reads it **THEN** the verdict is unread, not a question: nobody asked
 - **AND** the session is told nothing and keeps its status; a plan stays `PLAN_PENDING`, its `approve-plan` yours, the Master's log names the cause
 #### Scenario: A session asks for a permission
-- **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied
-- **THEN** it is yours: no model grants a right; a repeat gets a new approach after three, the ninth is a runaway, yours
-
+- **WHEN** it reports `outcome=permission`, stopped on a call its CLI denied, or asks a question with no text, and `mine` keeps no `answer`
+- **THEN** no model grants a right: the task stops `UNOWNED` naming `answer`; a repeat gets a new approach after three, the ninth stops it too
 ### Requirement: Instructions never land inside your line
 A nudge SHALL wait while the human types in the window; one left in the input SHALL get Enter again, three times at most, then be reported failed, and
 five more while idle, per turn. It SHALL name no author. Waits: `agent.submitWait`, `agent.draftPoll`.
 #### Scenario: You are typing
 - **WHEN** instructions arrive mid-line **THEN** they wait for your line; a nudge left in input gets Enter again, after three it fails; yours, never
-
 ### Requirement: Only blocking, wrong and unproven stop a round
 A plan or round SHALL be ready unless a finding is blocking, wrong or unproven, the last a `show:` request. Only correctness or a stated requirement
 SHALL stop one; wording, glossary and style SHALL be noise. Advice SHALL be a `#` line in `master-review.md`. Its findings SHALL go back to the
@@ -144,7 +134,6 @@ session, in any mode, and the task to `IN_PROGRESS`, until the round ceiling sto
 #### Scenario: A side change
 - **WHEN** a fix in a file ABC-42 changes is named on a `side-change:` line of `task_notes.md` **THEN** it is no `unasked scope`
 - **WHEN** one is unnamed, or elsewhere and fixing no gap stopping the build or checks **THEN** it is `unasked scope`
-
 ### Requirement: A verdict rests on proof
 The Master SHALL read `task_request.md` first, the ticket beside it and the diff, or a `PLAN_PENDING` task's `plan.md` in one read
 (`MasterPanel.plan`). The request's named source of truth SHALL be the yardstick; a request-ticket conflict is a question for the human. It SHALL
@@ -166,20 +155,17 @@ each repository gives totals, whole file diffs in path order, `omitted:`.
 - **WHEN** `task_request.md` names `docs/v3.md` as the source of truth
 - **THEN** `plan.md` links each criterion to a section of it, and a dropped criterion is one that document holds
 - **WHEN** a review needs a point of the named document **THEN** it reads its entry file and only the linked sections, never the whole document
-
 ### Requirement: A settled decision holds across rounds
 `master-decisions.md` SHALL hold what earlier rounds settled; a read SHALL quote every list capped, with its total or folded count.
 #### Scenario: An earlier round settled something
 - **WHEN** a later reviewer meets it **THEN** only a blocking reason reopens it
 - **WHEN** a list passes its cap **THEN** the quote keeps the newest 40 decisions, 50 prompts, the head of notes and plan, 20 repositories
-
 ### Requirement: A task's work stays in the task
 Work a task needs SHALL be done in it, on its own branch, and the Master SHALL open no task: work its answer names as a new task opens nothing, the
 session told only you open a task. A repository the task lacks is asked for and attached, never opened as a task:
 [repo-attach](../repo-attach/spec.md#requirement-a-running-task-gains-a-repository).
 #### Scenario: The Master's answer holds a `do` line
 - **WHEN** in `act` it answers a session naming `do proj drop the old keys` as a new task **THEN** no task opens; the session does it itself
-
 ### Requirement: A base-only move keeps the verdict
 `MasterPanel.review` SHALL keep the last verdict, not ready too, while the hand-back keeps the inputs it read: own diff identifier
 (`DiffReads.ownDiffId`), report kind, a digest of human lines, notes and probes, and the ticket's digest, no input while unread. It answers the
@@ -191,22 +177,19 @@ hand-back in front; a question, an unread round or an untracked file is never ke
 #### Scenario: A verdict that could not be stamped again
 - **WHEN** the last verdict of ABC-42 stands but stamping it for the hand-back in front fails, or ABC-42's worktree was removed
 - **THEN** no role reads the round again, and the Master job's outcome names the failure, or is `Gone`
-
 ### Requirement: `act` stops itself after three bad endings
-Three tasks in a row the Master moved in `act` ending silent, in a deploy conflict or reverted SHALL stop `act` (`MasterBrake`). A silence counts
-after its own last move; a deploy resets the count, a restart does not.
+Three tasks in a row the Master moved in `act` ending silent, in a deploy conflict or reverted SHALL stop `act` (`MasterBrake`).
+Each open task no stop holds SHALL stop `UNOWNED`; both hold across restarts until your `act`. A silence counts after its own last move;
+a deploy resets the count, a restart not.
 #### Scenario: Three tasks it moved end badly in a row
-- **WHEN** the third is stamped silent, conflicts on deploy or is reverted
-- **THEN** it only judges, across restarts, until you press the header's `act stopped`
+- **WHEN** the third is stamped silent, conflicts on deploy or is reverted **THEN** it judges, ABC-42 stops `UNOWNED`, till the header's `act stopped`
 - **AND** a strike counts when the Master ships ABC-42 and its session falls silent, none where you converse in its window and it idles
-
 ### Requirement: Every Master step is seen in the role's log on the board
 The Master's steps SHALL be lines of its feed, shown by the board's
 [role log](../board/spec.md#requirement-every-enabled-model-roles-log-opens-in-the-boards-pane). Each start rolls `jagt-master.log` into `.1`.
 #### Scenario: You want to know why a window opened or closed
 - **WHEN** the Master answers, asks, returns, starts, ships, deploys or stops `act`
 - **THEN** the Master's log shows it with the task, and an answer with its question and decision
-
 ### Requirement: A file the plan does not list is advice, never a stop
 The Master SHALL quote each file in `<plan_scope>` in a finding of severity `noise`, one per file, and `plan lists no files` as one such finding.
 Such a finding SHALL be advice, a `#` line of `master-review.md`: it never stops a round and never refuses `ready`

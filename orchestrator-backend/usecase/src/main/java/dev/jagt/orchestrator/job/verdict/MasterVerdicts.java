@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.job.verdict;
 
 import dev.jagt.orchestrator.config.MasterMove;
+import dev.jagt.orchestrator.flow.StepPolicy;
 import dev.jagt.orchestrator.job.master.MasterShip;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.service.OriginContext;
+import dev.jagt.orchestrator.service.OwedStops;
 import dev.jagt.orchestrator.service.master.FindingIdentity;
 import dev.jagt.orchestrator.service.master.MasterDecisions;
 import dev.jagt.orchestrator.service.master.MasterReaction;
@@ -41,6 +43,7 @@ public class MasterVerdicts {
   private final MasterShip ship;
   private final MasterClaims claims;
   private final MasterDecisions decisions;
+  private final OwedStops owed;
 
   private static final String REVIEWER = "reviewer: ";
 
@@ -61,14 +64,14 @@ public class MasterVerdicts {
         MasterReaction.react(
             task, verdict.kind(), config, decisions.settled(task, verdict.round()));
     return switch (reaction) {
-      case Reaction.Wait _ -> Acted.unmoved();
+      case Reaction.Wait _, Reaction.StopUnowned _ -> Acted.unmoved();
       case Reaction.Return back -> returned(taskId, task, verdict, back.stage() == Stage.PLAN);
       case Reaction.Ask _ ->
           ask(taskId, task, verdict.question())
               ? Acted.moved().and(decisions.returned(task, verdict.round(), List.of()))
               : Acted.unmoved();
       case Reaction.LeaveToHuman left -> left(taskId, task, verdict, left);
-      case Reaction.Press press -> pressed(taskId, task, verdict, press);
+      case Reaction.Press press -> pressed(taskId, task, verdict, press, config);
       case null -> throw new IllegalStateException("no reaction to the verdict");
     };
   }
@@ -78,14 +81,18 @@ public class MasterVerdicts {
     return switch (left.cause()) {
       case UNREAD_ROUND -> unread(taskId, task, verdict);
       case SHIP_KEPT -> Acted.unmoved().and(decisions.returned(task, verdict.round(), List.of()));
-      case PLAN_KEPT, WITHHELD, RUNAWAY -> Acted.unmoved();
+      case PLAN_KEPT, WITHHELD -> Acted.unmoved();
     };
   }
 
   private Acted pressed(
-      String taskId, TaskState task, MasterVerdict verdict, Reaction.Press press) {
+      String taskId,
+      TaskState task,
+      MasterVerdict verdict,
+      Reaction.Press press,
+      ConfigFile.ArbiterConfig config) {
     return switch (press.verb()) {
-      case SHIP -> ready(taskId, task, verdict);
+      case SHIP -> ready(taskId, task, verdict, config);
       case APPROVE_PLAN -> Acted.unmoved();
     };
   }
@@ -106,7 +113,8 @@ public class MasterVerdicts {
     return Acted.unmoved().and(settled);
   }
 
-  private Acted ready(String taskId, TaskState task, MasterVerdict verdict) {
+  private Acted ready(
+      String taskId, TaskState task, MasterVerdict verdict, ConfigFile.ArbiterConfig config) {
     Writing settled = decisions.returned(task, verdict.round(), List.of());
     ShipResult result = ship.ship(taskId, task);
     if (result == ShipResult.SHIPPED) {
@@ -120,6 +128,7 @@ public class MasterVerdicts {
             .addKeyValue("alias", task.ticket().alias())
             .addKeyValue("cause", result.cause())
             .log());
+    noted.ifPresent(_ -> heldForNoOne(taskId, result, config));
     Acted held = Acted.unmoved().and(settled).and(noted.orElseGet(Writing.Written::new));
     if (result != ShipResult.HOLDS_EVERYTHING
         || !(task.placement().recorded() instanceof RecordedRequest.Recorded request)) {
@@ -127,6 +136,13 @@ public class MasterVerdicts {
     }
     claims.waitingOnItsRequest(taskId, request);
     return new Acted(true, held.written());
+  }
+
+  private void heldForNoOne(String taskId, ShipResult result, ConfigFile.ArbiterConfig config) {
+    if (MasterReaction.notShipped(result, config) instanceof Reaction.StopUnowned unowned) {
+      owed.owe(
+          taskId, StepPolicy.StopRow.UNOWNED.due(unowned.right().keptByNoOne(unowned.reason())));
+    }
   }
 
   /**

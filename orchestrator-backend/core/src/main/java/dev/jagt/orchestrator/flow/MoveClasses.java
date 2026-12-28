@@ -75,6 +75,7 @@ final class MoveClasses {
     chart.classes().addressed(TaskMove.Stamped.class, REPORT);
     chart.classes().addressed(TaskMove.StopEnded.class, STOP);
     chart.classes().addressed(TaskMove.StopSet.class, STOP);
+    chart.classes().addressed(TaskMove.StopRetyped.class, STOP);
     chart.classes().addressed(TaskMove.TurnClosed.class, TURN);
     chart.classes().addressed(TaskMove.Ticked.class, LIFECYCLE);
     chart.classes().addressed(TaskMove.TurnRestored.class, TURN);
@@ -87,6 +88,13 @@ final class MoveClasses {
     chart.classes().addressed(TaskMove.HolderFirst.class, REPO);
     chart.classes().addressed(TaskMove.TrustNarrowed.class, GIT);
     bookkeeping(chart);
+    roleOwned(chart);
+    lifecycle(chart);
+    progress(chart);
+    delivery(chart);
+  }
+
+  private static void roleOwned(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
     chart.classes().ownedByRole(TaskMove.MasterNoted.class, RegionRole.Kind.ARBITER.name());
     chart.classes().ownedByRole(TaskMove.Checked.ReadEnded.class, RegionRole.Kind.CHECKER.name());
     chart.classes().ownedByRole(TaskMove.Checked.Passed.class, RegionRole.Kind.CHECKER.name());
@@ -94,9 +102,6 @@ final class MoveClasses {
     chart
         .classes()
         .ownedByRole(TaskMove.Checked.RoundDeclined.class, RegionRole.Kind.CHECKER.name());
-    lifecycle(chart);
-    progress(chart);
-    delivery(chart);
   }
 
   private static void bookkeeping(StatechartBuilder<TaskMove, ChartFacts, TaskEffect> chart) {
@@ -190,7 +195,8 @@ final class MoveClasses {
         chart,
         TaskMove.Escalated.class,
         STOP,
-        "only a stop that ends on a lift is escalated to the next model tier",
+        "only a stop that ends on a lift, or one re-typed unowned from it, is escalated to the next"
+            + " model tier",
         EnumSet.of(
             StopKind.NONE,
             StopKind.HOST_READ,
@@ -211,6 +217,20 @@ final class MoveClasses {
             StopKind.DEPLOY_READ,
             StopKind.INPUT_READ,
             StopKind.VERIFY_READ,
+            StopKind.OWNED,
+            StopKind.PAUSE));
+    ignored(
+        chart,
+        TaskMove.StopRetyped.class,
+        STOP,
+        "only a loop the Master left is re-typed in place",
+        EnumSet.of(
+            StopKind.NONE,
+            StopKind.HOST_READ,
+            StopKind.DEPLOY_READ,
+            StopKind.INPUT_READ,
+            StopKind.VERIFY_READ,
+            StopKind.OWNED,
             StopKind.PAUSE));
     ignored(
         chart,

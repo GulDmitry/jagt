@@ -84,7 +84,7 @@ record TrackStarter(RunTrack track, List<ExampleProject> projects, boolean dry) 
 
   private static List<Edit> desktop(HomePaths inside) {
     return List.of(
-        new Edit("(?m)^    mode: off\\b.*$", "    mode: take"),
+        new Edit("(?m)^    mode: \"off\".*$", "    mode: take"),
         new Edit("(?m)^    workflow: none\\b.*$", "    workflow: file"),
         new Edit("(?m)^    file: \"\".*$", "    file: \"" + inside.tickets() + "\""),
         new Edit("(?m)^    startStatus: \"\".*$", "    startStatus: open"),
