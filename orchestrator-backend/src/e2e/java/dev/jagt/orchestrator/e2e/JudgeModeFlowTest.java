@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Finding;
 import dev.jagt.orchestrator.port.assistant.RoundReviewer.Verdict;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.TaskProvisioning;
 import dev.jagt.orchestrator.service.assistant.Assistants;
 import dev.jagt.orchestrator.task.TaskStatus;
@@ -31,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @E2eFlow(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@MockitoSpyBean(types = Clock.class)
+@MockitoSpyBean(types = {Clock.class, CodeHost.class})
 class JudgeModeFlowTest extends FlowWorldModel {
 
   private static final String TASK = "ABC-7";

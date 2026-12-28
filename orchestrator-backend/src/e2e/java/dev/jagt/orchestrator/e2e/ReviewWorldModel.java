@@ -65,7 +65,7 @@ public final class ReviewWorldModel {
     TmuxWorldModel.killTmuxSessions(Objects.requireNonNull(properties.command()));
   }
 
-  void theTaskSpansBothRepositories(Assistants assistants)
+  void theTaskSpansBothRepositories(Assistants assistants, CodeHost codeHost)
       throws IOException, InterruptedException {
     ConfigWorldModel.writeConfig(
         paths.configFile(),
@@ -84,6 +84,8 @@ public final class ReviewWorldModel {
         .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
     when(assistants.codeHost().readReview(flow.paths().webRequest()))
         .thenReturn(Billed.read(reviewFacts().withApproved(true).build(), TokenUsage.NONE));
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().request(), List.of(), List.of());
+    HostThreadsWorldModel.theHostReads(codeHost, flow.paths().webRequest(), List.of(), List.of());
   }
 
   String theAgentHandsBackAndThePushedRoundOpensItsRequest()
