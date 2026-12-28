@@ -15,14 +15,19 @@ import dev.jagt.orchestrator.protocol.AgentStatusMessage;
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.observe.Observation;
 import dev.jagt.orchestrator.task.observe.Reading;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class SessionRequestsTest {
 
@@ -66,6 +71,30 @@ class SessionRequestsTest {
     assertThatThrownBy(() -> sessions.linked(said, "ABC-42"))
         .isInstanceOf(Refusal.class)
         .hasMessageContaining("reviewRequestUrl");
+  }
+
+  static Stream<Arguments> unreadAnswers() {
+    return Stream.of(
+        Arguments.of(
+            new Reading.Unreadable<>(Observation.Cause.FAILED, "502 bad gateway"),
+            "unreadable, failed: 502 bad gateway"),
+        Arguments.of(new Reading.Refused<>("gitlab"), "gitlab refused the credential"),
+        Arguments.of(new Reading.Gone<>(), "gone"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("unreadAnswers")
+  @Tag("scenario:git/a-request-opened-with-an-mcp-tool")
+  void refusesHandBackOfPushedBranchWhereTheHostCouldNotBeRead(
+      Reading<String> unread, String named) {
+    when(owed.read(any(), eq("ABC-42"), any())).thenReturn(Map.of("shop", unread));
+    AgentStatusMessage said =
+        new AgentStatusMessage("REVIEW_PENDING", "MR 3823 open", null, null, Map.of());
+
+    assertThatThrownBy(() -> sessions.linked(said, "ABC-42"))
+        .isInstanceOf(Refusal.class)
+        .hasMessageContaining(named)
+        .hasMessageContaining("again once the host answers");
   }
 
   @Test

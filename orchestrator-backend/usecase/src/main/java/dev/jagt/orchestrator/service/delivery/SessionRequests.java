@@ -24,7 +24,9 @@ public class SessionRequests {
   private final StateService stateService;
   private final RequestsOwed owed;
 
-  /** A pushed branch with no request is a {@link Refusal}. */
+  /**
+   * A pushed branch with no request, or one the host could not be read for, is a {@link Refusal}.
+   */
   public AgentStatusMessage linked(AgentStatusMessage said, String taskId) {
     TaskStatus claimed = said.parsedStatus();
     Optional<TaskState> found = stateService.task(taskId);
@@ -36,8 +38,8 @@ public class SessionRequests {
     read.forEach((project, reading) -> {
       if (reading instanceof Reading.Read<String>(String url) && !url.isBlank()) {
         links.put(project, url);
-      } else if (reading instanceof Reading.Read<String> && owed.owes(claimed)) {
-        throw refusal(project, taskId);
+      } else if (owed.owes(claimed)) {
+        throw refusal(project, taskId, reading);
       }
     });
     return links.equals(said.request().reviewRequests())
@@ -50,13 +52,22 @@ public class SessionRequests {
         && (owed.owes(claimed) || StageStatuses.pollingCi(claimed));
   }
 
-  private static Refusal refusal(String project, String branch) {
-    return Refusal.byState(
+  private static Refusal refusal(String project, String branch, Reading<String> reading) {
+    String pushed =
         "jagt refuses this report: branch "
             + branch
             + " of "
             + project
-            + " is pushed, but no request is recorded and the host holds none open from it."
-            + " Open the request, then report its address in reviewRequestUrl.");
+            + " is pushed, but no request is recorded";
+    return Refusal.byState(
+        reading instanceof Reading.Read<String>
+            ? pushed
+                + " and the host holds none open from it."
+                + " Open the request, then report its address in reviewRequestUrl."
+            : pushed
+                + " and the host could not be read ("
+                + reading.words()
+                + "). Report again once the host answers, or report the request's address in"
+                + " reviewRequestUrl.");
   }
 }
