@@ -37,11 +37,11 @@ A project SHALL pin its behaviour by unit, property, contract, integration, end-
 - **AND** the stand's server scenarios fail when app start exceeds 15 s or `/state` p95 of 50 calls exceeds 100 ms
 - **AND** `LoopbackOrRootTokenTest`, `NotThePageTest`, `RefusedRequestsTest`, `MasterTokenTest` pin security; board JS: `npm test`, CI's `test` job
 #### Scenario: A jqwik property takes the jqwik Tag
-- **WHEN** a test class declares `@Property` or `@Example` and names `org.junit.jupiter.api.Tag`
-- **THEN** `jupiter-tag-on-jqwik-test` fails naming the file
+- **WHEN** a test declares `@Property` or `@Example` and names `org.junit.jupiter.api.Tag` **THEN** `jupiter-tag-on-jqwik-test` fails
 #### Scenario: The emulated real-work run
 - **WHEN** it runs, by name after a release, server track first **THEN** jagt works two interacting example projects unattended, all on the machine
-- **AND** a watching session reads board, `state.json` and logs per step against each case's reaction and end state; a divergence is a finding (0299)
+- **AND** a watching session reads board, `state.json` and logs against each case's reaction; a divergence is a finding (0299)
+- **AND** a live run's human approves, deploys and answers; it ends on `finish`, all tasks done or 40 minutes, the record naming which
 #### Scenario: The simulated world misses a job or a port
 - **WHEN** a `BackgroundJob` or a capability is imported by no file of the world in `job/fault`, or a port it answers has no contract-held fake
 - **THEN** `jobs-outside-simulation` or `ports-unfaked-in-simulation` fails when its count rises, and asks to lower it when it falls

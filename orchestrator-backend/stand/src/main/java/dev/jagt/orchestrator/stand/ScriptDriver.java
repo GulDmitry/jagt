@@ -73,7 +73,7 @@ final class ScriptDriver {
       JsonNode board = polling.tick(timeline);
       pipelines.passDue(timeline);
       pending.removeIf(event -> event.fire(world));
-      human.take(board, live.engine().board(), timeline);
+      human.take(board, live.engine().board(), timeline::note);
       resting = human.nothingToPress(board);
     }
     Instant settled = StandClock.now().plus(script.settle());

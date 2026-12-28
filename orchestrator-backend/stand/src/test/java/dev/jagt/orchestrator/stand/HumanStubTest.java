@@ -28,15 +28,15 @@ class HumanStubTest {
     when(verbs.press("ABC-42", "ship")).thenReturn(JsonMapper.builder().build().createObjectNode());
     HumanStub human = new HumanStub(StandMode.JUDGE);
 
-    human.take(shipIsYours, verbs, mock(Timeline.class));
-    human.take(shipIsYours, verbs, mock(Timeline.class));
+    human.take(shipIsYours, verbs, _ -> {});
+    human.take(shipIsYours, verbs, _ -> {});
 
     verify(verbs, times(1)).press("ABC-42", "ship");
   }
 
   @Test
   void leavesTheShipToTheMasterInAct() {
-    new HumanStub(StandMode.ACT).take(shipIsYours, verbs, mock(Timeline.class));
+    new HumanStub(StandMode.ACT).take(shipIsYours, verbs, _ -> {});
 
     verify(verbs, never()).press(anyString(), anyString());
   }
@@ -54,7 +54,7 @@ class HumanStubTest {
                   "actions":[{"id":"approve-plan","primary":false}]}]}\
                 """);
 
-    new HumanStub(StandMode.ACT).take(board, verbs, mock(Timeline.class));
+    new HumanStub(StandMode.ACT).take(board, verbs, _ -> {});
 
     verify(verbs).press("ABC-42", "approve-plan");
   }
@@ -72,7 +72,7 @@ class HumanStubTest {
                   "actions":[{"id":"deploy","primary":false}]}]}\
                 """);
 
-    new HumanStub(StandMode.JUDGE).take(board, verbs, mock(Timeline.class));
+    new HumanStub(StandMode.JUDGE).take(board, verbs, _ -> {});
 
     verify(verbs).press("ABC-42", "deploy");
   }
@@ -88,7 +88,7 @@ class HumanStubTest {
                   "actions":[{"id":"deploy","primary":false}]}]}\
                 """);
 
-    new HumanStub(StandMode.JUDGE).take(board, verbs, mock(Timeline.class));
+    new HumanStub(StandMode.JUDGE).take(board, verbs, _ -> {});
 
     verify(verbs, never()).press(anyString(), anyString());
   }
@@ -104,7 +104,7 @@ class HumanStubTest {
                   "actions":[{"id":"deploy","primary":false}]}]}\
                 """);
 
-    new HumanStub(StandMode.ACT).take(board, verbs, mock(Timeline.class));
+    new HumanStub(StandMode.ACT).take(board, verbs, _ -> {});
 
     verify(verbs, never()).press(anyString(), anyString());
   }
@@ -137,7 +137,7 @@ class HumanStubTest {
   void hasNothingLeftToPressOnceTheShipWasPressed() {
     when(verbs.press("ABC-42", "ship")).thenReturn(JsonMapper.builder().build().createObjectNode());
     HumanStub human = new HumanStub(StandMode.JUDGE);
-    human.take(shipIsYours, verbs, mock(Timeline.class));
+    human.take(shipIsYours, verbs, _ -> {});
 
     boolean nothing = human.nothingToPress(shipIsYours);
 

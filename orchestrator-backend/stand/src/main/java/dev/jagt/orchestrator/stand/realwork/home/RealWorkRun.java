@@ -7,6 +7,8 @@ import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.StandShell;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCorpus;
+import dev.jagt.orchestrator.stand.realwork.live.LiveHuman;
+import dev.jagt.orchestrator.stand.realwork.live.LiveWatch;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.URISyntaxException;
@@ -23,8 +25,8 @@ import java.util.function.Consumer;
 
 /**
  * Runs one case of the corpus on one track and writes its record. A dry run ends once the scripted
- * session hands its work back and the projects' own commands answered; a live run ends when the
- * file {@code finish} appears in its home.
+ * session hands its work back and the projects' own commands answered; a live run ends as {@link
+ * LiveWatch} says, and its record names what ended it.
  */
 public final class RealWorkRun {
 
@@ -33,7 +35,7 @@ public final class RealWorkRun {
   private static final String READY = "REVIEW_PENDING";
   private static final String PLANNED = "PLAN_PENDING";
   private static final Duration OPENING = Duration.ofMinutes(2);
-  private static final Duration LIVE = Duration.ofHours(12);
+  private static final Duration LIVE = Duration.ofMinutes(40);
 
   private final RealWorkCase work;
   private final RunTrack track;
@@ -41,6 +43,7 @@ public final class RealWorkRun {
   private final ServerStart server;
   private final Clock clock;
   private final Consumer<Duration> pause;
+  private final Duration limit;
 
   RealWorkRun(
       RealWorkCase work,
@@ -48,7 +51,9 @@ public final class RealWorkRun {
       boolean dry,
       ServerStart server,
       Clock clock,
-      Consumer<Duration> pause) {
+      Consumer<Duration> pause,
+      Duration limit) {
+    this.limit = limit;
     this.work = work;
     this.track = track;
     this.dry = dry;
@@ -58,7 +63,8 @@ public final class RealWorkRun {
   }
 
   /**
-   * Arguments: the case id, the track, {@code dry} or {@code live}, the file the record goes to.
+   * Arguments: the case id, the track, {@code dry} or {@code live}, the file the record goes to,
+   * and optionally the live wall limit in minutes.
    */
   public static void main(String[] args) throws IOException, URISyntaxException {
     RealWorkCase work = RealWorkCorpus.shipped().caseNamed(args[0]);
@@ -68,7 +74,8 @@ public final class RealWorkRun {
             DRY.equals(args[2]),
             ServerRun::start,
             StandClock.clock(),
-            StandClock::pause)
+            StandClock::pause,
+            args.length > 4 ? Duration.ofMinutes(Long.parseLong(args[4])) : LIVE)
         .writeTo(Path.of(args[3]).toAbsolutePath());
   }
 
@@ -96,8 +103,10 @@ public final class RealWorkRun {
         observed.addAll(
             new FixtureProof(StandShell::run, run.root(), freePort()).answers(work.projects()));
       } else {
-        Path finish = run.root().resolve("finish");
-        await(() -> Files.exists(finish), LIVE, finish + " never appeared");
+        LiveHuman human = new LiveHuman(run.board(), work.expects().human(), observed::add);
+        observed.add(
+            new LiveWatch(run.board(), human, clock, pause)
+                .until(run.root().resolve("finish"), limit));
       }
       observed.addAll(new BoardReads(run.board().state()).lines());
       run.passed();

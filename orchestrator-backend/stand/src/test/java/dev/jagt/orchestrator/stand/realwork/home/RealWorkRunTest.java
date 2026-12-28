@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.stand.realwork.home;
 
 import static dev.jagt.orchestrator.stand.realwork.home.TestRealWorkCaseBuilder.realWorkCase;
+import static dev.jagt.orchestrator.stand.realwork.home.TestRealWorkRunBuilder.realWorkRun;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -56,7 +57,10 @@ class RealWorkRunTest {
 
     Path record = dir.resolve("out/record.md");
 
-    new RealWorkRun(work, RunTrack.SERVER, true, (_, _) -> server, clock, pauses::add)
+    realWorkRun(work, server, clock, pauses::add)
+        .withTrack(RunTrack.SERVER)
+        .withDry(true)
+        .build()
         .writeTo(record);
 
     assertThat(Files.readString(record))
@@ -76,10 +80,11 @@ class RealWorkRunTest {
 
     Path record = dir.resolve("out/record.md");
 
-    new RealWorkRun(work, RunTrack.DESKTOP, false, (_, _) -> server, clock, pauses::add)
-        .writeTo(record);
+    realWorkRun(work, server, clock, pauses::add).build().writeTo(record);
 
-    assertThat(Files.readString(record)).contains("# Z1 on the desktop track");
+    assertThat(Files.readString(record))
+        .contains("# Z1 on the desktop track")
+        .contains("stopped: finish file appeared");
     assertThat(pauses).isEmpty();
     verify(server).passed();
   }
@@ -107,7 +112,10 @@ class RealWorkRunTest {
             new Expectation("", "", ""),
             List.of());
     RealWorkRun run =
-        new RealWorkRun(work, RunTrack.SERVER, true, (_, _) -> server, clock, pauses::add);
+        realWorkRun(work, server, clock, pauses::add)
+            .withTrack(RunTrack.SERVER)
+            .withDry(true)
+            .build();
     Path record = dir.resolve("out/record.md");
 
     assertThatThrownBy(() -> run.writeTo(record))
@@ -123,35 +131,42 @@ class RealWorkRunTest {
   }
 
   @Test
-  void liveRunFailsNamingTheFinishFileOnceTwelveHoursPassWithoutIt() throws Exception {
-    RealWorkCase work =
-        new RealWorkCase(
-            "Z1",
-            "Invented",
-            Track.BOTH,
-            List.of(),
-            new Arrival(List.of(), "", ""),
-            new Expectation("", "", ""),
-            List.of());
+  void liveRunRecordsTheWallLimitAsItsStopOnceFortyMinutesPassWithoutFinish() throws Exception {
+    when(board.state()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": {}}"));
+    when(board.tasks()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": []}"));
+    RealWorkCase work = realWorkCase().withArrives(new Arrival(List.of(), "", "")).build();
     RealWorkRun run =
-        new RealWorkRun(
-            work,
-            RunTrack.DESKTOP,
-            false,
-            (_, _) -> server,
-            clock,
-            pause -> {
-              pauses.add(pause);
-              clock.advance(pause);
-            });
+        realWorkRun(
+                work,
+                server,
+                clock,
+                pause -> {
+                  pauses.add(pause);
+                  clock.advance(pause);
+                })
+            .build();
     Path record = dir.resolve("out/record.md");
 
-    assertThatThrownBy(() -> run.writeTo(record))
-        .isInstanceOf(StandFailure.class)
-        .hasMessageContaining("finish never appeared within PT12H");
+    run.writeTo(record);
 
-    assertThat(pauses).hasSize(43_201).containsOnly(Duration.ofSeconds(1));
-    verify(server, never()).passed();
-    assertThat(Files.exists(record)).isFalse();
+    assertThat(pauses).hasSize(2_401).containsOnly(Duration.ofSeconds(1));
+    assertThat(Files.readString(record)).contains("stopped: wall limit PT40M");
+    verify(server).passed();
+  }
+
+  @Test
+  void liveRunStopsNamingEveryTaskFinishedOnceTheBoardHoldsOnlyLandedTasks() throws Exception {
+    when(board.state())
+        .thenReturn(
+            JsonMapper.builder()
+                .build()
+                .readTree("{\"tasks\": {\"ABC-42\": {\"status\": \"DEPLOYED\"}}}"));
+    RealWorkCase work = realWorkCase().withArrives(new Arrival(List.of(), "", "")).build();
+    Path record = dir.resolve("out/record.md");
+
+    realWorkRun(work, server, clock, pauses::add).build().writeTo(record);
+
+    assertThat(Files.readString(record)).contains("stopped: every task finished");
+    assertThat(pauses).isEmpty();
   }
 }

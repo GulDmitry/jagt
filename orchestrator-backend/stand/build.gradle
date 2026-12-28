@@ -28,7 +28,8 @@ tasks.register('realWorkRun', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'dev.jagt.orchestrator.stand.realwork.home.RealWorkRun'
     args(caseId, track, providers.gradleProperty('dry').present ? 'dry' : 'live',
-            layout.buildDirectory.file("realwork/${caseId}-${track}.md").get().asFile.absolutePath)
+            layout.buildDirectory.file("realwork/${caseId}-${track}.md").get().asFile.absolutePath,
+            providers.gradleProperty('limit').orElse('40').get())
     systemProperty 'stand.engine', engine
     systemProperty 'stand.jar', rootProject.file('build/libs/jagt-run.jar').absolutePath
     systemProperty 'stand.repo', rootProject.file('..').absolutePath
