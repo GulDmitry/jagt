@@ -6,7 +6,7 @@ on [0109](0109-a-deploys-outcome-is-the-pipeline-jagt-reads-on-its-commit.md), [
 
 ## Status
 
-Proposed 2026-12-25 for register row P6, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P6, with its landed code.
 
 ## Context
 

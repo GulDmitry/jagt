@@ -6,7 +6,7 @@
 
 ## Status
 
-Proposed 2026-12-25 for register row P12, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P12, with its landed code.
 Replaces the first line of 0304's decision ("`testsFor` derives the fitness blocks from the rows").
 
 ## Context

@@ -6,7 +6,7 @@ on [0263](0263-a-job-reports-a-failure-it-handled-through-jobfaults.md), [0250](
 
 ## Status
 
-Proposed 2026-12-25 for register row P16, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P16, with its landed code.
 
 ## Context
 

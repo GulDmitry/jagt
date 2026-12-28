@@ -5,7 +5,7 @@
 
 ## Status
 
-Proposed 2026-12-25 for register row P7, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row P7, with its landed code.
 
 ## Context
 

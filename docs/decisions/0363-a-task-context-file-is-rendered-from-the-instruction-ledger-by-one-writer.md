@@ -6,7 +6,7 @@
 
 ## Status
 
-Proposed 2026-12-25 for register row S3, awaiting the owner's acceptance.
+Accepted 2026-12-26 for register row S3, with its landed code.
 
 ## Context
 
