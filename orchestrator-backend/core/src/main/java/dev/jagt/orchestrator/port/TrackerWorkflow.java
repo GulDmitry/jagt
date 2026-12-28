@@ -36,6 +36,14 @@ public interface TrackerWorkflow {
   boolean closesWork(TicketFacts facts);
 
   /**
+   * How a session learns the item's full text: a tracker with an MCP server is read there, a
+   * tracker jagt reads itself hands the text over.
+   */
+  default String detailsHint(TicketFacts facts) {
+    return "Read it via your issue-tracker MCP for full details, then work.";
+  }
+
+  /**
    * What the assistant is asked to do, phrased the way THIS tracker is written. The comment is the
    * install's own text and goes in verbatim; a blank part is not asked for.
    */

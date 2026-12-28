@@ -34,19 +34,22 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "orchestrator.tracker.workflow", havingValue = FileWorkflow.ID)
 public class FileTrackerAssistant implements TrackerAssistant {
 
+  private static final String LINK = "file://";
+
   private final TrackerAssistant elsewhere;
   private final ConfigService configService;
   private final FileTrackerWrites writes;
 
   @Override
   public Billed<TicketFacts> readTicket(String ticketRef, List<String> corrections) {
-    if (!isKey(ticketRef)) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
       return elsewhere.readTicket(ticketRef, corrections);
     }
     Path file = file();
     return items(file)
         .map(items ->
-            MarkdownItems.find(items, ticketRef)
+            MarkdownItems.find(items, key.get())
                 .map(item -> fact(item, file))
                 .orElseGet(() -> elsewhere.readTicket(ticketRef, corrections)))
         .orElseGet(Billed::unreadable);
@@ -54,12 +57,13 @@ public class FileTrackerAssistant implements TrackerAssistant {
 
   @Override
   public Billed<TicketCopy> readTicketText(String ticketRef) {
-    if (!isKey(ticketRef)) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
       return elsewhere.readTicketText(ticketRef);
     }
     return items(file())
         .map(items ->
-            MarkdownItems.find(items, ticketRef)
+            MarkdownItems.find(items, key.get())
                 .map(item -> Billed.read(copy(item), TokenUsage.NONE))
                 .orElseGet(() -> elsewhere.readTicketText(ticketRef)))
         .orElseGet(Billed::unreadable);
@@ -74,10 +78,11 @@ public class FileTrackerAssistant implements TrackerAssistant {
 
   @Override
   public Answer<Boolean> write(String ticketRef, TrackerWrite write) {
-    if (!isKey(ticketRef)) {
+    Optional<String> key = keyOf(ticketRef);
+    if (key.isEmpty()) {
       return elsewhere.write(ticketRef, write);
     }
-    return writes.write(ticketRef, write).orElseGet(() -> elsewhere.write(ticketRef, write));
+    return writes.write(key.get(), write).orElseGet(() -> elsewhere.write(ticketRef, write));
   }
 
   private static TicketCopy copy(Item item) {
@@ -88,9 +93,22 @@ public class FileTrackerAssistant implements TrackerAssistant {
     return ref != null && MarkdownItems.KEY.matcher(ref.strip().toUpperCase(Locale.ROOT)).matches();
   }
 
+  /** The item's key, named bare or by the {@code file://} link this file gives it. */
+  private Optional<String> keyOf(String ref) {
+    if (isKey(ref)) {
+      return Optional.of(ref);
+    }
+    if (ref == null || !ref.startsWith(LINK)) {
+      return Optional.empty();
+    }
+    String own = LINK + file() + "#";
+    return ref.startsWith(own) && isKey(ref.substring(own.length()))
+        ? Optional.of(ref.substring(own.length()))
+        : Optional.empty();
+  }
+
   private Path file() {
-    String configured = configService.load().tracker().file();
-    return Path.of(configured == null ? "" : configured).toAbsolutePath().normalize();
+    return FileWorkflow.file(configService);
   }
 
   private static Billed<TicketFacts> fact(Item item, Path file) {
@@ -100,7 +118,7 @@ public class FileTrackerAssistant implements TrackerAssistant {
             .withKey(item.key())
             .withTitle(item.title())
             .withTrackerStatus(item.status())
-            .withUrl("file://" + file + "#" + item.key());
+            .withUrl(LINK + file + "#" + item.key());
     return Billed.read(facts, TokenUsage.NONE);
   }
 

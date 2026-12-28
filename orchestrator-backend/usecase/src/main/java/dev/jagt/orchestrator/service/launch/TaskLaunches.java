@@ -140,7 +140,8 @@ public class TaskLaunches {
                 + f.key()
                 + " — "
                 + Outside.fence("ticket title", f.title())
-                + ". Read it via your issue-tracker MCP for full details, then work.",
+                + ". "
+                + placement.detailsHint(f),
             request.notes());
     String result =
         provisioning.initializeTask(

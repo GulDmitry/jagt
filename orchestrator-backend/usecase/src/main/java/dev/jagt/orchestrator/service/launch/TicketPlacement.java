@@ -26,6 +26,10 @@ public class TicketPlacement {
     return tickets.read(ref);
   }
 
+  public String detailsHint(TicketFacts facts) {
+    return workflow.detailsHint(facts);
+  }
+
   public boolean namesAnItem(@Nullable String ref) {
     return workflow.isItemKey(ref);
   }

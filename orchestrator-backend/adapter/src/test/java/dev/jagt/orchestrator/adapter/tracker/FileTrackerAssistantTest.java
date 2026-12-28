@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -130,6 +131,26 @@ class FileTrackerAssistantTest {
 
       assertThat(assistant.readTicket("https://tracker/ABC-42")).isSameAs(other);
       verifyNoInteractions(configService);
+    }
+
+    @Test
+    @Tag("scenario:unattended-work/an-item-s-own-link")
+    void answersTheItemsOwnLinkFromTheFileWithoutTheDelegate() {
+      var text =
+          assistant.readTicketText("file://" + file + "#XYZ-9").facts().map(TicketCopy::text);
+
+      assertThat(text).contains("Last");
+      verifyNoInteractions(elsewhere);
+    }
+
+    @Test
+    void asksTheDelegateAboutTheLinkOfAnotherFile() {
+      String other = "file://" + dir.resolve("other.md") + "#XYZ-9";
+      when(elsewhere.readTicketText(other))
+          .thenReturn(Billed.read(new TicketCopy("elsewhere", ""), TokenUsage.NONE));
+
+      assertThat(assistant.readTicketText(other).facts().map(TicketCopy::text))
+          .contains("elsewhere");
     }
 
     @Test

@@ -8,7 +8,12 @@ import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigFile.TrackerConfig;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.task.ticket.TicketFacts;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -31,6 +36,31 @@ class FileWorkflowTest {
 
     assertThat(workflow.startsWork(TicketFacts.defaults().withTrackerStatus(status)))
         .isEqualTo(starts);
+  }
+
+  @Test
+  @Tag("scenario:task-start/a-task-starts")
+  void handsTheSessionTheItemsTextWhereNoMcpServerHoldsIt(@TempDir Path dir) throws IOException {
+    Path file = dir.resolve("work.md");
+    Files.writeString(file, "- [ ] **ABC-42 — A title**\n  the body\n- [ ] **ABC-7 — Other**\n");
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults().withTracker(TrackerConfig.defaults().withFile(file.toString())));
+
+    String hint = workflow.detailsHint(TicketFacts.defaults().withKey("ABC-42"));
+
+    assertThat(hint).contains("A title\n  the body").doesNotContain("Other").doesNotContain("MCP");
+  }
+
+  @Test
+  void pointsTheSessionToTheMcpServerWhenTheFileIsUnreadable(@TempDir Path dir) {
+    when(configService.load())
+        .thenReturn(
+            ConfigFile.defaults()
+                .withTracker(TrackerConfig.defaults().withFile(dir.resolve("none.md").toString())));
+
+    assertThat(workflow.detailsHint(TicketFacts.defaults().withKey("ABC-42")))
+        .contains("issue-tracker MCP");
   }
 
   @ParameterizedTest
