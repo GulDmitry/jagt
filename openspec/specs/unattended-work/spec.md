@@ -131,8 +131,8 @@ poll or round SHALL NOT be made. The task SHALL stop as `PACE`, its status kept.
 ### Requirement: A Markdown file may be the tracker
 With `tracker.workflow: file`, jagt SHALL read the items of the Markdown file `tracker.file` itself, without a model.
 A top-level `- [ ] **ABC-42 — Title**` line is an item, `[ ]` reading as `open` and `[x]` as `done`; its body runs to the
-next top-level list line or heading. A key the file holds, or its link `file://<tracker.file>#<key>`, is answered from it;
-any other reference is read as before. Startup refuses `file` without `tracker.file`.
+next top-level list line or heading. A key the file holds, or its link `file://<tracker.file>#<key>`, is answered from it.
+Any other reference is read as before. Startup refuses `file` without `tracker.file`.
 #### Scenario: An unchecked item
 - **WHEN** the file holds `- [ ] **ABC-42 — A title**` and `startStatus` is `open` **THEN** intake takes ABC-42
 #### Scenario: A checked item

@@ -57,10 +57,10 @@ class RealWorkRunTest {
 
     Path record = dir.resolve("out/record.md");
 
-    realWorkRun(work, server, clock, pauses::add)
+    realWorkRun(work, clock)
         .withTrack(RunTrack.SERVER)
         .withDry(true)
-        .build()
+        .build(server, pauses::add)
         .writeTo(record);
 
     assertThat(Files.readString(record))
@@ -80,7 +80,7 @@ class RealWorkRunTest {
 
     Path record = dir.resolve("out/record.md");
 
-    realWorkRun(work, server, clock, pauses::add).build().writeTo(record);
+    realWorkRun(work, clock).build(server, pauses::add).writeTo(record);
 
     assertThat(Files.readString(record))
         .contains("# Z1 on the desktop track")
@@ -112,10 +112,10 @@ class RealWorkRunTest {
             new Expectation("", "", ""),
             List.of());
     RealWorkRun run =
-        realWorkRun(work, server, clock, pauses::add)
+        realWorkRun(work, clock)
             .withTrack(RunTrack.SERVER)
             .withDry(true)
-            .build();
+            .build(server, pauses::add);
     Path record = dir.resolve("out/record.md");
 
     assertThatThrownBy(() -> run.writeTo(record))
@@ -136,15 +136,13 @@ class RealWorkRunTest {
     when(board.tasks()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": []}"));
     RealWorkCase work = realWorkCase().withArrives(new Arrival(List.of(), "", "")).build();
     RealWorkRun run =
-        realWorkRun(
-                work,
+        realWorkRun(work, clock)
+            .build(
                 server,
-                clock,
                 pause -> {
                   pauses.add(pause);
                   clock.advance(pause);
-                })
-            .build();
+                });
     Path record = dir.resolve("out/record.md");
 
     run.writeTo(record);
@@ -164,7 +162,7 @@ class RealWorkRunTest {
     RealWorkCase work = realWorkCase().withArrives(new Arrival(List.of(), "", "")).build();
     Path record = dir.resolve("out/record.md");
 
-    realWorkRun(work, server, clock, pauses::add).build().writeTo(record);
+    realWorkRun(work, clock).build(server, pauses::add).writeTo(record);
 
     assertThat(Files.readString(record)).contains("stopped: every task finished");
     assertThat(pauses).isEmpty();

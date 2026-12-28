@@ -69,6 +69,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/TaskWithholding.java` |
 | deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/WithholdCommand.java` |
 | deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/master/*` |
+| engineering | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/realwork/live/*` |
 | engineering | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/*` |
 | engineering | `scripts/guards/read-first.sh` |
 | fitness | `orchestrator-backend/fitness/core/src/main/java/fitness/core/*` |

@@ -8,20 +8,13 @@ import java.util.function.Consumer;
 import lombok.With;
 
 @With
-public record TestRealWorkRunBuilder(
-    RealWorkCase work,
-    ServerRun server,
-    Clock clock,
-    Consumer<Duration> pause,
-    RunTrack track,
-    boolean dry) {
+public record TestRealWorkRunBuilder(RealWorkCase work, Clock clock, RunTrack track, boolean dry) {
 
-  public static TestRealWorkRunBuilder realWorkRun(
-      RealWorkCase work, ServerRun server, Clock clock, Consumer<Duration> pause) {
-    return new TestRealWorkRunBuilder(work, server, clock, pause, RunTrack.DESKTOP, false);
+  public static TestRealWorkRunBuilder realWorkRun(RealWorkCase work, Clock clock) {
+    return new TestRealWorkRunBuilder(work, clock, RunTrack.DESKTOP, false);
   }
 
-  public RealWorkRun build() {
+  public RealWorkRun build(ServerRun server, Consumer<Duration> pause) {
     return new RealWorkRun(
         work, track, dry, (_, _) -> server, clock, pause, Duration.ofMinutes(40));
   }

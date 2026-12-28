@@ -403,6 +403,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `stand/mutation` | stand | the mutation book and its rewrites of a task |
 | `stand/realwork` | stand | the emulated real-work run: its case corpus, read beside the example projects' seed trees ([0299](docs/decisions/0299-an-emulated-real-work-run-stands-beside-the-stand.md)) |
 | `stand/realwork/home` | stand | one case on one track: its home (projects as local repositories, tickets, the track's starter), its run, the board's reads and its record |
+| `stand/realwork/live` | stand | a live run's human and its watch of the board: the stand acts as the human and ends on a finish file or a wall limit |
 | `stand/replay` | stand | a run's recording and the snapshots it replays from |
 | `guard` | guard | `GuardMain`, `Guards` and `BashCall`: the contributor guards' entry, its registry and the one JVM judging a Bash call |
 | `guard/check` | guard | one class per guard over the parsed call: poll loop, shared kill, change-directory delete, tracked write, read-first, reviewer |
@@ -449,7 +450,6 @@ The board is an app of its own in `board/`, in three layers behind one contract:
 
 ## The agent system is a ring
 The coding agent is an adapter; the inner rings know one port — launch a session in a worktree, provision it, name its instruction file.
-
 - **How an agent reaches the MCP server is the adapter's business**: direct HTTP with a working-directory header, or a stdio bridge.
 - **What a session is doing is read, never asked**: a CLI's log answers liveness (`lastSessionActivity`), its hooks report a stop (`surface/agent`),
   no model in either: a tokenless session still reaches the board. A CLI's reported events are a resource (`adapter/…/resources/hooks/`), not Java.
