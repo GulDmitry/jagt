@@ -14,6 +14,9 @@ event log>` when its concept is in `harness/skills/refresh/defect-stats.sh --hot
 analysis before its fix, and the guard refuses a start without the line.
 A bug's notes also hold `Class:` (a row of backlog doc-5 "Classes", or `new <name>`) and
 `Principle:` (a decision, a `P<n>` of its register, or `new <proposal>`, which the owner decides first).
+A bug's notes also hold `Path:` (`happy regression`, `happy`, `error` or `edge`, then ` — <flow>`) and `Stand: yes — <the stand
+case it adds>` or `Stand: no — <the suite and test that pin it>`: every defect is closed by a test that catches it again, a happy
+path by a stand case, never a unit test alone ([0389](decisions/0389-a-happy-path-regression-is-closed-by-a-stand-case.md)).
 Every started task's notes hold `Arch: P<n> applies`, `Arch: none applies` or `Arch: skipped <why>`.
 Every started feature, enhancement or bug also holds `Failures` in its description, before its code
 ([0351](decisions/0351-a-task-writes-its-failure-cases-before-its-code.md)).
