@@ -45,7 +45,7 @@ public class ReviewSweepService {
           };
       String alias =
           stateService.task(taskId).map(taskState -> taskState.ticket().alias()).orElse(null);
-      log.atInfo()
+      (result.kind() == SweepResult.Kind.UNREADABLE ? log.atWarn() : log.atInfo())
           .setMessage("sweep done")
           .addKeyValue("task", taskId)
           .addKeyValue("alias", alias)
