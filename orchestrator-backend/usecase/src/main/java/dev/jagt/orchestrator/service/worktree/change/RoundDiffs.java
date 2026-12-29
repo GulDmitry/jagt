@@ -1,6 +1,5 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.Changes;
 import dev.jagt.orchestrator.service.git.CommitReads;
 import dev.jagt.orchestrator.service.git.DiffReads;
@@ -24,7 +23,7 @@ public class RoundDiffs {
 
   private static final int STAT_LINES = 60;
 
-  private final ConfigService configService;
+  private final WorktreeRepos repos;
   private final DiffReads diffReads;
   private final CommitReads commits;
 
@@ -40,8 +39,7 @@ public class RoundDiffs {
     StringBuilder stats = new StringBuilder();
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       parts.add(
-          WorktreeRepos.readOrFailure(
-              configService,
+          repos.readOrFailure(
               task,
               repo,
               here -> quotedSince(here, judged.get(here.project()), stats),
@@ -59,8 +57,7 @@ public class RoundDiffs {
   Map<String, String> heads(TaskState task) {
     Map<String, String> heads = new LinkedHashMap<>();
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
-      WorktreeRepos.readOrFailure(
-          configService,
+      repos.readOrFailure(
           task,
           repo,
           here -> {

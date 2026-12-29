@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.testing.FakeLogCapture;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpMethod;
@@ -112,6 +113,22 @@ class RefusedRequestsTest {
 
       assertThat(answered).isNull();
       assertThat(log.events()).isEmpty();
+    }
+  }
+
+  @Test
+  @Tag("scenario:board-security/a-request-cut-by-jagt-s-own-stop")
+  void answersUnavailableAndLogsOneInfoWithoutTraceWhereJagtsOwnStopCutTheRequest() {
+    try (FakeLogCapture log = new FakeLogCapture(RefusedRequests.class)) {
+      var answered = refusals.cutByStop(request);
+
+      assertThat(answered.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+      assertThat(log.events()).hasSize(1);
+      assertThat(log.events().getFirst().getLevel()).isEqualTo(Level.INFO);
+      assertThat(log.events().getFirst().getThrowableProxy()).isNull();
+      assertThat(log.events().getFirst().getKeyValuePairs())
+          .extracting(pair -> pair.key + "=" + pair.value)
+          .contains("url=/api/tasks/say");
     }
   }
 

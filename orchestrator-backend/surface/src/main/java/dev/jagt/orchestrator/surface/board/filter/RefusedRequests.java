@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator.surface.board.filter;
 
 import dev.jagt.orchestrator.flow.view.Refusal;
+import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.Causes;
 import dev.jagt.orchestrator.service.project.ConfigWriteFailed;
 import jakarta.servlet.http.HttpServletRequest;
@@ -72,6 +73,16 @@ public class RefusedRequests {
   @ExceptionHandler(AsyncRequestNotUsableException.class)
   public void clientGone() {
     // the browser closed the stream; nobody is left to answer
+  }
+
+  @ExceptionHandler(Processes.Stopped.class)
+  public ResponseEntity<Map<String, String>> cutByStop(HttpServletRequest request) {
+    log.atInfo()
+        .setMessage("request cut by stop")
+        .addKeyValue("url", request.getRequestURI())
+        .log();
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(Map.of("error", "jagt is stopping"));
   }
 
   @ExceptionHandler(Exception.class)

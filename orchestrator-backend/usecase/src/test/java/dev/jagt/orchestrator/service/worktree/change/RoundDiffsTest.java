@@ -47,7 +47,7 @@ class RoundDiffsTest {
                 List.of()));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(), Map.of())
             .text();
@@ -72,7 +72,7 @@ class RoundDiffsTest {
         .thenReturn(new Changes(small + large, false, Totals.NONE, List.of()));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
                     .repos(List.of(TaskRepo.of("demo", "/wt"), TaskRepo.of("other", "/wt2")))
@@ -93,7 +93,7 @@ class RoundDiffsTest {
         .thenReturn(new Changes("+".repeat(99_993), false, Totals.NONE, List.of()));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(), Map.of())
             .text();
@@ -109,7 +109,7 @@ class RoundDiffsTest {
         .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(), Map.of())
             .text();
@@ -126,7 +126,7 @@ class RoundDiffsTest {
         .thenReturn(new Changes("+added\n", false, Totals.NONE, List.of("n.txt")));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(), Map.of())
             .text();
@@ -144,7 +144,7 @@ class RoundDiffsTest {
         .thenReturn(" a.txt | 2 +-\n b.txt | 9 +++++++++\n");
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
                 Map.of("demo", "abc1234"))
@@ -168,7 +168,7 @@ class RoundDiffsTest {
         .thenReturn(new Changes(CHANGE, false, Totals.NONE, List.of()));
 
     String diff =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .diffRead(
                 TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build(),
                 Map.of("demo", "abc1234"))
@@ -184,7 +184,7 @@ class RoundDiffsTest {
     when(commits.head(Path.of("/repo"), Path.of("/wt"))).thenReturn("abc1234");
 
     Map<String, String> heads =
-        new RoundDiffs(configService, diffReads, commits)
+        new RoundDiffs(new WorktreeRepos(configService), diffReads, commits)
             .heads(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
     assertThat(heads).containsExactlyEntriesOf(Map.of("demo", "abc1234"));

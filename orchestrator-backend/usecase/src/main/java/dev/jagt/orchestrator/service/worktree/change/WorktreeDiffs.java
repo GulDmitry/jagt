@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.ChangedFiles;
 import dev.jagt.orchestrator.service.git.DiffReads;
 import dev.jagt.orchestrator.task.TaskState;
@@ -23,7 +22,7 @@ public class WorktreeDiffs {
 
   private static final int BUILD_CAPACITY = 256;
 
-  private final ConfigService configService;
+  private final WorktreeRepos repos;
 
   private final DiffReads diffReads;
 
@@ -39,8 +38,7 @@ public class WorktreeDiffs {
     StringBuilder key = new StringBuilder(BUILD_CAPACITY);
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       String fingerprint =
-          WorktreeRepos.readOrFailure(
-              configService,
+          repos.readOrFailure(
               task,
               repo,
               here -> diffReads.fingerprintSince(here.projectPath(), here.worktree(), here.base()),
@@ -75,23 +73,20 @@ public class WorktreeDiffs {
       history.append("# %s\n".formatted(repo.project()));
       try {
         String project = Objects.requireNonNull(repo.project());
-        String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
+        String base = task.ticket().baseBranchOr(repos.project(project).baseBranch());
         Path worktree = Path.of(repo.worktreePath());
         history
             .append("commits:\n")
             .append(
                 QuotedDiff.capped(
-                    diffReads.commitsSince(
-                        WorktreeRepos.projectPath(configService, project), worktree, base),
-                    maxLines))
+                    diffReads.commitsSince(repos.projectPath(project), worktree, base), maxLines))
             .append("changed:\n")
             .append(
                 QuotedDiff.capped(
-                    diffReads.statSince(
-                        WorktreeRepos.projectPath(configService, project), worktree, base),
-                    maxLines));
+                    diffReads.statSince(repos.projectPath(project), worktree, base), maxLines));
+        repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
         history.append("jagt could not read it: ").append(e.getMessage()).append('\n');
       }
     }
@@ -107,15 +102,14 @@ public class WorktreeDiffs {
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       String project = Objects.requireNonNull(repo.project());
       try {
-        String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
+        String base = task.ticket().baseBranchOr(repos.project(project).baseBranch());
         paths.put(
             project,
             changedFiles.changedPaths(
-                WorktreeRepos.projectPath(configService, project),
-                Path.of(repo.worktreePath()),
-                base));
+                repos.projectPath(project), Path.of(repo.worktreePath()), base));
+        repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -128,18 +122,16 @@ public class WorktreeDiffs {
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       String project = Objects.requireNonNull(repo.project());
       try {
-        String base = task.ticket().baseBranchOr(configService.project(project).baseBranch());
+        String base = task.ticket().baseBranchOr(repos.project(project).baseBranch());
         Optional<String> own =
-            diffReads.ownDiffId(
-                WorktreeRepos.projectPath(configService, project),
-                Path.of(repo.worktreePath()),
-                base);
+            diffReads.ownDiffId(repos.projectPath(project), Path.of(repo.worktreePath()), base);
+        repos.reportReadable(repo.worktreePath());
         if (own.isEmpty()) {
           return Optional.empty();
         }
         id.append(own.get()).append(';');
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -154,17 +146,14 @@ public class WorktreeDiffs {
     int added = 0;
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       try {
-        String base =
-            task.ticket()
-                .baseBranchOr(
-                    configService.project(Objects.requireNonNull(repo.project())).baseBranch());
+        String project = Objects.requireNonNull(repo.project());
+        String base = task.ticket().baseBranchOr(repos.project(project).baseBranch());
         added +=
             changedFiles.agentFileLinesAdded(
-                WorktreeRepos.projectPath(configService, Objects.requireNonNull(repo.project())),
-                Path.of(repo.worktreePath()),
-                base);
+                repos.projectPath(project), Path.of(repo.worktreePath()), base);
+        repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }

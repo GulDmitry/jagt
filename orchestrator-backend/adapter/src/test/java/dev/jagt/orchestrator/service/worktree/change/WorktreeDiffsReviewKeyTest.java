@@ -35,12 +35,12 @@ class WorktreeDiffsReviewKeyTest {
           GitServicesModel.commands(runner), new SharedKnowledgeFiles(), new BoundedGit(runner));
   private final WorktreeDiffs changes =
       new WorktreeDiffs(
-          configService,
+          new WorktreeRepos(configService),
           diffReads,
           new ChangedFiles(
               GitServicesModel.commands(runner), new SharedKnowledgeFiles(), diffReads),
           new RoundDiffs(
-              configService,
+              new WorktreeRepos(configService),
               diffReads,
               new CommitReads(GitServicesModel.commands(runner), diffReads)));
 

@@ -17,6 +17,7 @@ import dev.jagt.orchestrator.service.reach.ReachLedger;
 import dev.jagt.orchestrator.service.worktree.change.RoundDiffs;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeChanges;
 import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
+import dev.jagt.orchestrator.service.worktree.change.WorktreeRepos;
 import dev.jagt.orchestrator.testing.FakeProcesses;
 import java.util.Optional;
 
@@ -32,16 +33,17 @@ record JobGitModel(
     DiffReads diffReads = new DiffReads(git, base.runtime(), new BoundedGit(processes));
     WorktreeChanges changes =
         new WorktreeChanges(
-            base.config(),
+            new WorktreeRepos(base.config()),
             new TreeChanges(git, base.runtime()),
             new BranchPosition(git),
             new StackedBase(git));
     WorktreeDiffs diffs =
         new WorktreeDiffs(
-            base.config(),
+            new WorktreeRepos(base.config()),
             diffReads,
             new ChangedFiles(git, base.runtime(), diffReads),
-            new RoundDiffs(base.config(), diffReads, new CommitReads(git, diffReads)));
+            new RoundDiffs(
+                new WorktreeRepos(base.config()), diffReads, new CommitReads(git, diffReads)));
     return new JobGitModel(git, removal, changes, diffs);
   }
 }

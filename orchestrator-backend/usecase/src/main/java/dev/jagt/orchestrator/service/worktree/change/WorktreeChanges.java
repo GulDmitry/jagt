@@ -1,7 +1,6 @@
 package dev.jagt.orchestrator.service.worktree.change;
 
 import dev.jagt.orchestrator.port.host.Processes;
-import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.git.BranchPosition;
 import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
@@ -27,7 +26,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class WorktreeChanges {
 
-  private final ConfigService configService;
+  private final WorktreeRepos repos;
   private final TreeChanges treeChanges;
   private final BranchPosition branchPosition;
   private final StackedBase stackedBase;
@@ -45,7 +44,7 @@ public class WorktreeChanges {
           snapshot(
               project,
               Objects.requireNonNull(repo.worktreePath()),
-              TargetBranch.of(task, configService.project(project))));
+              TargetBranch.of(task, repos.project(project))));
     }
     return changes;
   }
@@ -56,7 +55,7 @@ public class WorktreeChanges {
     return readOr(
         worktreePath,
         () -> {
-          Path projectPath = WorktreeRepos.projectPath(configService, project);
+          Path projectPath = repos.projectPath(project);
           boolean trackedChanged = treeChanges.hasTrackedChanges(projectPath, worktree);
           return new RepoChange.Read(
               new ProjectName(project),
@@ -76,12 +75,12 @@ public class WorktreeChanges {
         state
             .append(
                 treeChanges.treeState(
-                    WorktreeRepos.projectPath(
-                        configService, Objects.requireNonNull(repo.project())),
+                    repos.projectPath(Objects.requireNonNull(repo.project())),
                     Path.of(repo.worktreePath())))
             .append(';');
+        repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
         return Optional.empty();
       }
     }
@@ -98,18 +97,17 @@ public class WorktreeChanges {
         worktreePath,
         () ->
             stackedBase.unrecordedBase(
-                WorktreeRepos.projectPath(configService, project),
-                Path.of(worktreePath),
-                targetBranch,
-                ownBranch),
+                repos.projectPath(project), Path.of(worktreePath), targetBranch, ownBranch),
         Optional.empty());
   }
 
   private <T> T readOr(String worktreePath, Supplier<T> read, T unread) {
     try {
-      return read.get();
+      T result = read.get();
+      repos.reportReadable(worktreePath);
+      return result;
     } catch (Processes.CommandFailed | IllegalArgumentException e) {
-      WorktreeRepos.reportUnreadable(worktreePath, e);
+      repos.reportUnreadable(worktreePath, e);
       return unread;
     }
   }
@@ -129,10 +127,10 @@ public class WorktreeChanges {
       try {
         tip =
             branchPosition.pushedTip(
-                WorktreeRepos.projectPath(configService, project),
-                Path.of(Objects.requireNonNull(repo.worktreePath())));
+                repos.projectPath(project), Path.of(Objects.requireNonNull(repo.worktreePath())));
+        repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
-        WorktreeRepos.reportUnreadable(repo.worktreePath(), e);
+        repos.reportUnreadable(repo.worktreePath(), e);
       }
       if (tip.isEmpty()) {
         return "";

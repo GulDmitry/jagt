@@ -37,7 +37,8 @@ class WorktreeDiffsTest {
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       var paths =
-          new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+          new WorktreeDiffs(
+                  new WorktreeRepos(configService), diffReads, changedFiles, mock(RoundDiffs.class))
               .paths(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).isEmpty();
@@ -51,7 +52,8 @@ class WorktreeDiffsTest {
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       Optional<Integer> added =
-          new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+          new WorktreeDiffs(
+                  new WorktreeRepos(configService), diffReads, changedFiles, mock(RoundDiffs.class))
               .agentFileLinesAdded(
                   TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
@@ -66,7 +68,8 @@ class WorktreeDiffsTest {
           .thenReturn(List.of("a.txt", "b.txt"));
 
       var paths =
-          new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+          new WorktreeDiffs(
+                  new WorktreeRepos(configService), diffReads, changedFiles, mock(RoundDiffs.class))
               .paths(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(paths).contains(Map.of("demo", List.of("a.txt", "b.txt")));
@@ -80,7 +83,11 @@ class WorktreeDiffsTest {
           .thenReturn(Optional.of("d1"));
 
       assertThat(
-              new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+              new WorktreeDiffs(
+                      new WorktreeRepos(configService),
+                      diffReads,
+                      changedFiles,
+                      mock(RoundDiffs.class))
                   .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .contains("d1;");
     }
@@ -93,7 +100,11 @@ class WorktreeDiffsTest {
           .thenReturn(Optional.empty());
 
       assertThat(
-              new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+              new WorktreeDiffs(
+                      new WorktreeRepos(configService),
+                      diffReads,
+                      changedFiles,
+                      mock(RoundDiffs.class))
                   .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
@@ -106,7 +117,11 @@ class WorktreeDiffsTest {
           .thenThrow(new Processes.CommandFailed("git merge-base in /wt failed (exit 1)"));
 
       assertThat(
-              new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+              new WorktreeDiffs(
+                      new WorktreeRepos(configService),
+                      diffReads,
+                      changedFiles,
+                      mock(RoundDiffs.class))
                   .ownDiff(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build()))
           .isEmpty();
     }
@@ -130,7 +145,11 @@ class WorktreeDiffsTest {
               .build();
 
       assertThat(
-              new WorktreeDiffs(configService, diffReads, changedFiles, mock(RoundDiffs.class))
+              new WorktreeDiffs(
+                      new WorktreeRepos(configService),
+                      diffReads,
+                      changedFiles,
+                      mock(RoundDiffs.class))
                   .agentFileLinesAdded(task))
           .contains(3);
     }

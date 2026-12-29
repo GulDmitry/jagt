@@ -43,7 +43,8 @@ class WorktreeChangesTest {
           .thenReturn(Optional.of("ABC-41"));
 
       Optional<String> base =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .unrecordedBase("demo", "/wt", "main", "ABC-42");
 
       assertThat(base).contains("ABC-41");
@@ -57,7 +58,8 @@ class WorktreeChangesTest {
           .thenThrow(new Processes.CommandFailed("git for-each-ref failed"));
 
       Optional<String> base =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .unrecordedBase("demo", "/wt", "main", "ABC-42");
 
       assertThat(base).isEmpty();
@@ -74,7 +76,8 @@ class WorktreeChangesTest {
       when(branchPosition.aheadOfTarget(Path.of("/repo"), Path.of("/wt"), "main")).thenReturn(true);
 
       RepoChange change =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .snapshot("demo", "/wt", "main");
 
       assertThat(change)
@@ -89,7 +92,8 @@ class WorktreeChangesTest {
       when(treeChanges.hasUncommittedChanges(Path.of("/repo"), Path.of("/wt"))).thenReturn(true);
 
       RepoChange change =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .snapshot("demo", "/wt", "main");
 
       assertThat(change).isEqualTo(repoChange("demo").withTrackedChanged(true).build());
@@ -103,7 +107,8 @@ class WorktreeChangesTest {
           .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
 
       RepoChange change =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .snapshot("demo", "/wt", "main");
 
       assertThat(change).isEqualTo(repoChange("demo").unreadable());
@@ -126,7 +131,8 @@ class WorktreeChangesTest {
               .build();
 
       Map<String, RepoChange> changes =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .snapshot(task);
 
       assertThat(changes)
@@ -152,7 +158,8 @@ class WorktreeChangesTest {
               .build();
 
       assertThat(
-              new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+              new WorktreeChanges(
+                      new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
                   .state(task))
           .contains("a1;b2;");
     }
@@ -165,7 +172,8 @@ class WorktreeChangesTest {
           .thenThrow(new Processes.CommandFailed("git status in /wt failed (exit 128)"));
 
       Optional<String> state =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .state(TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build());
 
       assertThat(state).isEmpty();
@@ -191,7 +199,8 @@ class WorktreeChangesTest {
               .build();
 
       String tips =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .pushedTips(task);
 
       assertThat(tips).isEqualTo("web=b2");
@@ -218,7 +227,8 @@ class WorktreeChangesTest {
               .build();
 
       String tips =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase)
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
               .pushedTips(task);
 
       assertThat(tips).isEqualTo("api=a1");
@@ -231,7 +241,8 @@ class WorktreeChangesTest {
               .repos(List.of(TaskRepo.of(null, "/scratch/ABC-1")))
               .build();
       WorktreeChanges changes =
-          new WorktreeChanges(configService, treeChanges, branchPosition, stackedBase);
+          new WorktreeChanges(
+              new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase);
 
       assertThat(changes.state(task)).contains("");
       assertThat(changes.snapshot(task)).isEmpty();
