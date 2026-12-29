@@ -4,7 +4,7 @@
 
 Every task is reviewed against the architecture before it is created; every defect is also investigated.
 A task's description carries `Spec`, `Kind`, `Holds` and `Terms`; a bug task also `Broken` and the other four,
-and is created at priority high at least.
+and a priority by how often it meets the human first, then its harm.
 A fix's commit carries `Class`, `Uncaught` and `Prevents`, one trailer each, and no other postmortem trailer is asked
 ([0317](decisions/0317-a-fix-commit-carries-class-uncaught-and-prevents.md)).
 A bug's notes hold its plan before the fix is built: `Cause:` with each code site, `Plan:` with its steps, the heavy
