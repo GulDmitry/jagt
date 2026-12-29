@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.stand.StandShell;
 import dev.jagt.orchestrator.stand.realwork.ExampleProject;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -38,7 +39,7 @@ class RealWorkHomeTest {
                     List.of("ABC-42 — fix the fines", "ABC-43 — renew twice"), "pls fix", ""))
             .build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     assertThat(dir.resolve("TICKETS.md"))
@@ -52,7 +53,7 @@ class RealWorkHomeTest {
   void projectIsCheckedOutFromLocalBareRemoteHoldingTheSeedOnItsBase() throws Exception {
     RealWorkCase work = realWorkCase().withProjects(List.of(ExampleProject.SHELF_CLIENT)).build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     Path checkout = dir.resolve("checkouts/shelf-client");
@@ -63,10 +64,55 @@ class RealWorkHomeTest {
   }
 
   @Test
+  void gitlabCaseGetsTheStandsGlabOnTheHostAndItsSessionReportsTheRequest() throws Exception {
+    RealWorkCase work =
+        realWorkCase()
+            .withProjects(List.of(ExampleProject.SHELF_API))
+            .withHost(Host.GITLAB)
+            .build();
+
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 4321)
+        .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
+
+    assertThat(dir.resolve("bin/glab")).content().contains("http://127.0.0.1:4321/glab");
+    assertThat(Files.isExecutable(dir.resolve("bin/glab"))).isTrue();
+    assertThat(dir.resolve("dry-session.sh"))
+        .content()
+        .contains("\"reviewRequestUrl\":\"https://stand.example" + dir + "/remotes/shelf-api/-")
+        .contains("/merge_requests/1\"")
+        .contains("\"pipelineFailure\":\"child-unit-tests failed\"");
+  }
+
+  @Test
+  void gitlabCaseInAnImageReachesTheStandHostThroughDocker() throws Exception {
+    RealWorkCase work =
+        realWorkCase()
+            .withProjects(List.of(ExampleProject.SHELF_API))
+            .withHost(Host.GITLAB)
+            .build();
+
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 4321)
+        .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, true), "pw");
+
+    assertThat(dir.resolve("bin/glab")).content().contains("http://host.docker.internal:4321/glab");
+  }
+
+  @Test
+  void commandCaseGetsNoGlabAndItsSessionReportsNoRequest() throws Exception {
+    RealWorkCase work = realWorkCase().build();
+
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
+        .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
+
+    assertThat(dir.resolve("bin")).doesNotExist();
+    assertThat(dir.resolve("dry-session.sh")).content().doesNotContain("reviewRequestUrl\":");
+  }
+
+  @Test
   void onlyScriptsOfTheSeedAreExecutableInTheCheckout() throws Exception {
     RealWorkCase work = realWorkCase().withProjects(List.of(ExampleProject.SHELF_CLIENT)).build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     assertThat(Files.isExecutable(dir.resolve("checkouts/shelf-client/README.md"))).isFalse();
@@ -76,7 +122,7 @@ class RealWorkHomeTest {
   void homeCarriesTheShippedStartersAndRolesOfJagt() throws Exception {
     RealWorkCase work = realWorkCase().build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     assertThat(dir.resolve("jagt.desktop.yml.dist")).exists();
@@ -92,7 +138,7 @@ class RealWorkHomeTest {
             .withArrives(new Arrival(List.of(), "", "the base holds a planted file"))
             .build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 8290, false), "pw");
 
     assertThat(
@@ -105,7 +151,7 @@ class RealWorkHomeTest {
   void dryRunsSessionReportsToThePortJagtListensOnAndCanBeRun() throws Exception {
     RealWorkCase work = realWorkCase().build();
 
-    new RealWorkHome(work, RunTrack.SERVER, true, seeds)
+    new RealWorkHome(work, RunTrack.SERVER, true, seeds, 0)
         .write(SHIPPED, new ServerHome.Place(dir, dir, 40_123, false), "pw");
 
     assertThat(dir.resolve("dry-session.sh")).content().contains("/dev/tcp/127.0.0.1/40123");

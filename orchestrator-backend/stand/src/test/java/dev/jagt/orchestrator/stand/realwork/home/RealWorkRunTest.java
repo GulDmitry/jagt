@@ -18,7 +18,6 @@ import dev.jagt.orchestrator.stand.realwork.ExampleProject;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
-import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,14 +102,10 @@ class RealWorkRunTest {
             .readTree("{\"tasks\": {\"abc-42\": {\"status\": \"REVIEW_PENDING\"}}}");
     when(board.state()).thenReturn(none, none, planned, planned, planned, review);
     RealWorkCase work =
-        new RealWorkCase(
-            "Z1",
-            "Invented",
-            Track.BOTH,
-            List.of(ExampleProject.SHELF_CLIENT),
-            new Arrival(List.of("ABC-42 — fix the fines"), "", ""),
-            new Expectation("", "", ""),
-            List.of());
+        realWorkCase()
+            .withProjects(List.of(ExampleProject.SHELF_CLIENT))
+            .withArrives(new Arrival(List.of("ABC-42 — fix the fines"), "", ""))
+            .build();
     RealWorkRun run =
         realWorkRun(work, clock)
             .withTrack(RunTrack.SERVER)

@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.codehost.notes;
 import dev.jagt.orchestrator.adapter.codehost.CodeHostChoice;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
+import dev.jagt.orchestrator.job.codereview.request.Digests;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.review.NoteDraft;
 import dev.jagt.orchestrator.port.codehost.review.Reaction;
@@ -11,11 +12,13 @@ import dev.jagt.orchestrator.port.codehost.review.RequestNote;
 import dev.jagt.orchestrator.port.codehost.review.RequestNotes;
 import dev.jagt.orchestrator.port.codehost.review.ReviewRequest;
 import dev.jagt.orchestrator.service.ConfigService;
+import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.observe.Billed;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,6 +26,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ChosenRequestNotes implements RequestNotes {
 
   private final ConfigService configService;
@@ -49,7 +53,30 @@ public class ChosenRequestNotes implements RequestNotes {
 
   @Override
   public Answer<String> post(String project, String requestUrl, NoteDraft draft) {
-    return ask(project, (driver, host) -> driver.post(host, requestUrl, draft));
+    Answer<String> answer = ask(project, (driver, host) -> driver.post(host, requestUrl, draft));
+    if (answer.facts().isPresent()) {
+      log.atInfo()
+          .setMessage("request note posted")
+          .addKeyValue("project", project)
+          .addKeyValue("url", requestUrl)
+          .addKeyValue("replyTo", draft.replyTo())
+          .addKeyValue("note", answer.facts().get())
+          .addKeyValue("chars", draft.body().length())
+          .addKeyValue("hash", Digests.of(draft.body()))
+          .log();
+    } else {
+      log.atWarn()
+          .setMessage("request note post failed")
+          .addKeyValue("project", project)
+          .addKeyValue("url", requestUrl)
+          .addKeyValue("replyTo", draft.replyTo())
+          .addKeyValue("chars", draft.body().length())
+          .addKeyValue("hash", Digests.of(draft.body()))
+          .addKeyValue("cause", OneLine.clipped(answer.failure()))
+          .addKeyValue("effect", "the note is not posted")
+          .log();
+    }
+    return answer;
   }
 
   @Override

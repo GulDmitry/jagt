@@ -102,6 +102,99 @@ class GitLabPipelinesTest {
   }
 
   @Test
+  void jobInsideFailedChildPipelineIsReturnedWhenTheParentListsNoFailedJob() {
+    when(processes.run(isNull(), any(Duration.class), anyList()))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(
+            new Processes.Result(
+                0,
+                "[{\"name\":\"trigger_gateway\",\"status\":\"failed\","
+                    + "\"downstream_pipeline\":{\"id\":83546,\"project_id\":42}}]",
+                ""))
+        .thenReturn(
+            new Processes.Result(
+                0,
+                "[{\"id\":501,\"name\":\"gateway:test\",\"failure_reason\":\"script_failure\"}]",
+                ""))
+        .thenReturn(new Processes.Result(1, "", "HTTP 500"));
+
+    Answer<List<FailedJob>> answer = pipelines.failedJobs(host, PIPELINE);
+
+    assertThat(answer.facts())
+        .contains(List.of(new FailedJob("501", "gateway:test", "script_failure", false)));
+    ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+    verify(processes, times(4)).run(isNull(), any(Duration.class), command.capture());
+    assertThat(command.getAllValues().get(1))
+        .contains("projects/shop%2Fweb/pipelines/77/bridges?per_page=100");
+    assertThat(command.getAllValues().get(2))
+        .contains("projects/42/pipelines/83546/jobs?scope[]=failed&per_page=100");
+    assertThat(command.getAllValues().get(3)).contains("projects/42/jobs/501/trace");
+  }
+
+  @Test
+  void jobInsideGrandchildPipelineIsReturnedWhenTheChildFailsOnlyInsideFurtherBridge() {
+    when(processes.run(isNull(), any(Duration.class), anyList()))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(
+            new Processes.Result(
+                0,
+                "[{\"name\":\"trigger_gateway\",\"status\":\"failed\","
+                    + "\"downstream_pipeline\":{\"id\":83546,\"project_id\":42}}]",
+                ""))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(
+            new Processes.Result(
+                0,
+                "[{\"name\":\"trigger_deep\",\"status\":\"failed\","
+                    + "\"downstream_pipeline\":{\"id\":83547,\"project_id\":43}}]",
+                ""))
+        .thenReturn(
+            new Processes.Result(
+                0,
+                "[{\"id\":502,\"name\":\"deep\",\"failure_reason\":\"job_execution_timeout\"}]",
+                ""));
+
+    Answer<List<FailedJob>> answer = pipelines.failedJobs(host, PIPELINE);
+
+    assertThat(answer.facts())
+        .contains(List.of(new FailedJob("502", "deep", "job_execution_timeout", false)));
+  }
+
+  @Test
+  void failedJobsFailWhenFailedBridgeHasNoChildPipeline() {
+    when(processes.run(isNull(), any(Duration.class), anyList()))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(
+            new Processes.Result(0, "[{\"name\":\"trigger_gateway\",\"status\":\"failed\"}]", ""));
+
+    Answer<List<FailedJob>> answer = pipelines.failedJobs(host, PIPELINE);
+
+    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.failure()).contains("trigger_gateway");
+  }
+
+  @Test
+  void failedJobsFailWhenTheBridgesRunDeeperThanThreeChildren() {
+    String bridge =
+        "[{\"name\":\"trigger_next\",\"status\":\"failed\","
+            + "\"downstream_pipeline\":{\"id\":9,\"project_id\":42}}]";
+    when(processes.run(isNull(), any(Duration.class), anyList()))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(new Processes.Result(0, bridge, ""))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(new Processes.Result(0, bridge, ""))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(new Processes.Result(0, bridge, ""))
+        .thenReturn(new Processes.Result(0, "[]", ""))
+        .thenReturn(new Processes.Result(0, bridge, ""));
+
+    Answer<List<FailedJob>> answer = pipelines.failedJobs(host, PIPELINE);
+
+    assertThat(answer.facts()).isEmpty();
+    assertThat(answer.failure()).contains("trigger_next");
+  }
+
+  @Test
   void jobTheHostCallsInfrastructureHasNoTraceRead() {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(

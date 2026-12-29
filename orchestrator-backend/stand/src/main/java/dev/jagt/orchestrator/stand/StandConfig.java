@@ -44,16 +44,25 @@ public final class StandConfig {
   }
 
   private static void reviewing(Path root, Reviews reviews) throws IOException {
-    Path bin = Files.createDirectories(root.resolve("bin"));
-    Path gh = bin.resolve("gh");
-    Files.writeString(
-        gh, ServerFixtures.resource("/server/fake-gh.sh").replace("@HOST@", reviews.hostUrl()));
-    Files.setPosixFilePermissions(gh, PosixFilePermissions.fromString("rwxr-xr-x"));
+    shim(root, "gh", reviews.hostUrl());
     if (reviews.posts() == Posts.OTHERS) {
       Files.writeString(
           Files.createDirectories(root.resolve("roles/code-reviewer")).resolve("review.yml"),
           "post:\n  others: true\n");
     }
+  }
+
+  /** Puts the stand's {@code glab} first on the PATH of a run under {@code root}. */
+  public static void glab(Path root, String hostUrl) throws IOException {
+    shim(root, "glab", hostUrl);
+  }
+
+  private static void shim(Path root, String command, String hostUrl) throws IOException {
+    Path script = Files.createDirectories(root.resolve("bin")).resolve(command);
+    Files.writeString(
+        script,
+        ServerFixtures.resource("/server/fake-" + command + ".sh").replace("@HOST@", hostUrl));
+    Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
   }
 
   public static void install(Path shipped, Path root) throws IOException {

@@ -52,7 +52,8 @@ class ReplyPosts {
    * box, the blocks the human picked in the Drafted review tab of {@code task}.
    */
   String press(String task, String body) {
-    Optional<TaskState> held = state.task(state.canonicalTaskId(task.strip()));
+    String id = state.canonicalTaskId(task.strip());
+    Optional<TaskState> held = state.task(id);
     if (held.isEmpty()) {
       return "no task `" + task.strip() + "`.";
     }
@@ -68,6 +69,7 @@ class ReplyPosts {
       return "the picked blocks are not a JSON object of note number to text";
     }
     Posts done = post(held.get(), picked);
+    ReplyPostsAudit.record(id, done.posted(), done.failed());
     String failed =
         done.failed().entrySet().stream()
             .map(entry -> "note " + entry.getKey() + ": " + entry.getValue())

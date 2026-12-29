@@ -6,6 +6,8 @@ import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,7 +28,22 @@ final class GitLabPipelineReplies {
   private static final CommitPipeline NO_PIPELINE = new CommitPipeline("none", "");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
+  private static final Pattern SECTION = Pattern.compile("section_start:\\d+:(\\w+)");
+  private static final String SCRIPT = "step_script";
+  private static final Set<String> BEFORE_SCRIPT =
+      Set.of("prepare_executor", "prepare_script", "get_sources", "restore_cache");
+
   private GitLabPipelineReplies() {}
+
+  static boolean endedBeforeScript(String trace) {
+    Set<String> opened =
+        SECTION
+            .matcher(trace)
+            .results()
+            .map(section -> section.group(1))
+            .collect(Collectors.toSet());
+    return !opened.contains(SCRIPT) && opened.stream().anyMatch(BEFORE_SCRIPT::contains);
+  }
 
   static CommitPipeline pipeline(String output) {
     JsonNode newest = JSON.readTree(output).path(0);
@@ -59,6 +76,22 @@ final class GitLabPipelineReplies {
     return jobs;
   }
 
+  static List<Bridge> failedBridges(String output) {
+    List<Bridge> bridges = new ArrayList<>();
+    JSON.readTree(output)
+        .forEach(bridge -> {
+          if (FAILED.contains(bridge.path("status").asString(""))) {
+            JsonNode child = bridge.path("downstream_pipeline");
+            bridges.add(
+                new Bridge(
+                    bridge.path("name").asString(""),
+                    child.path("id").asString(""),
+                    child.path("project_id").asString("")));
+          }
+        });
+    return bridges;
+  }
+
   private static String verdict(String said) {
     if (SUCCESS.equals(said)) {
       return SUCCESS;
@@ -67,5 +100,12 @@ final class GitLabPipelineReplies {
       return "failed";
     }
     return RUNNING.contains(said) ? "running" : "unknown";
+  }
+
+  record Bridge(String name, String pipelineId, String projectId) {
+
+    boolean hasChild() {
+      return !pipelineId.isBlank() && !projectId.isBlank();
+    }
   }
 }

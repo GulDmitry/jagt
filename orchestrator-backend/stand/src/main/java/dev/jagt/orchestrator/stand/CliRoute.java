@@ -7,13 +7,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
-final class GhRoute implements HttpHandler {
+final class CliRoute implements HttpHandler {
 
-  private final FakeGh gh;
+  private final Function<List<String>, String> cli;
 
-  GhRoute(FakeGh gh) {
-    this.gh = gh;
+  CliRoute(Function<List<String>, String> cli) {
+    this.cli = cli;
   }
 
   @Override
@@ -25,7 +26,7 @@ final class GhRoute implements HttpHandler {
       int status = 200;
       String printed;
       try {
-        printed = gh.run(args);
+        printed = cli.apply(args);
       } catch (StandFailure refused) {
         status = 400;
         printed = Objects.requireNonNullElse(refused.getMessage(), "refused");

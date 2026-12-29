@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.stand.realwork;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,7 +16,18 @@ import java.util.Set;
 final class CaseSection {
 
   private static final Set<String> KEYS =
-      Set.of("track", "projects", "ticket", "body", "event", "must", "human", "end", "spec", "gap");
+      Set.of(
+          "track",
+          "host",
+          "projects",
+          "ticket",
+          "body",
+          "event",
+          "must",
+          "human",
+          "end",
+          "spec",
+          "gap");
   private static final String NO_PROJECT = "none";
 
   private final String id;
@@ -45,7 +57,17 @@ final class CaseSection {
       throw fault("arrives as neither a ticket nor an event");
     }
     Expectation expects = new Expectation(required("must"), first("human"), required("end"));
-    return new RealWorkCase(id, family, track(), projects(), arrives, expects, owed());
+    return new RealWorkCase(id, family, track(), projects(), arrives, expects, host(), owed());
+  }
+
+  private Host host() {
+    String named = first("host");
+    return named.isEmpty()
+        ? Host.COMMAND
+        : Arrays.stream(Host.values())
+            .filter(host -> host.name().toLowerCase(Locale.ROOT).equals(named))
+            .findFirst()
+            .orElseThrow(() -> fault("has the host '" + named + "', not command or gitlab"));
   }
 
   private Track track() {

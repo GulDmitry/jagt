@@ -9,6 +9,7 @@ public record RealWorkCase(
     List<ExampleProject> projects,
     Arrival arrives,
     Expectation expects,
+    Host host,
     List<Owed> owed) {
 
   /**
@@ -22,6 +23,12 @@ public record RealWorkCase(
     SERVER,
     DESKTOP,
     BOTH
+  }
+
+  /** The code host a project's requests live on: its own commands, or a GitLab the stand fakes. */
+  public enum Host {
+    COMMAND,
+    GITLAB
   }
 
   /** The body is the first ticket's. */

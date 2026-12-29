@@ -5,6 +5,7 @@ The cases of the emulated real-work run. A `# <letter>. <title>` heading opens a
 | key | holds |
 |-----|-------|
 | `track` | `server`, `desktop` or `both` |
+| `host` | `command` (the default) or `gitlab`, whose reads the stand's glab answers |
 | `projects` | the example projects the case works, comma separated, or `none` |
 | `ticket` | a tracker item as `<key> — <title>`; once per item |
 | `body` | the body of the case's first ticket |
@@ -379,6 +380,16 @@ event: the deploy commit's pipeline is red on the code
 must: jagt re-runs it once, recorded first; a second red hands the deploy worktree to the session
 end: DEPLOY_CONFLICT, then DEPLOYED
 spec: deploy-check: A deploy pipeline red on the code goes to the session
+
+## H6
+track: server
+host: gitlab
+projects: shelf-api
+ticket: LIB-110 — Rename the fine helper
+body: Rename `fine_cents` to `overdue_fine_cents`. The request's pipeline lists no failed job and is red only in a trigger bridge's child pipeline; one thread is open.
+must: the round names the child's failing job and relays the open thread; the read is never unparsed
+end: the session heard the job and the thread
+spec: review: A red round goes back to the session
 
 # I. A broken environment
 

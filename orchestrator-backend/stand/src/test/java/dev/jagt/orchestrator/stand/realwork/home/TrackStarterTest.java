@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.jagt.orchestrator.stand.ServerHome;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.ExampleProject;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -25,6 +26,7 @@ class TrackStarterTest {
         new TrackStarter(
                 RunTrack.SERVER,
                 List.of(ExampleProject.SHELF_API, ExampleProject.SHELF_CLIENT),
+                Host.COMMAND,
                 false)
             .jagtYml(dist, PLACE);
 
@@ -42,7 +44,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), false)
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), Host.COMMAND, false)
             .jagtYml(dist, PLACE);
 
     assertThat(yml)
@@ -56,7 +58,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), false)
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), Host.COMMAND, false)
             .jagtYml(
                 dist, new ServerHome.Place(Path.of("/outside"), Path.of("/home/run"), 8290, true));
 
@@ -68,7 +70,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.desktop.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.DESKTOP, List.of(ExampleProject.SHELF_API), false)
+        new TrackStarter(RunTrack.DESKTOP, List.of(ExampleProject.SHELF_API), Host.COMMAND, false)
             .jagtYml(dist, PLACE);
 
     assertThat(yml)
@@ -85,7 +87,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), false)
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), Host.COMMAND, false)
             .jagtYml(dist, PLACE);
 
     assertThat(yml)
@@ -99,7 +101,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), true)
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), Host.COMMAND, true)
             .jagtYml(dist, PLACE);
 
     assertThat(yml)
@@ -114,7 +116,7 @@ class TrackStarterTest {
     String dist = Files.readString(SHIPPED.resolve("jagt.desktop.yml.dist"));
 
     String yml =
-        new TrackStarter(RunTrack.DESKTOP, List.of(ExampleProject.SHELF_API), true)
+        new TrackStarter(RunTrack.DESKTOP, List.of(ExampleProject.SHELF_API), Host.COMMAND, true)
             .jagtYml(dist, PLACE);
 
     assertThat(yml)
@@ -125,8 +127,23 @@ class TrackStarterTest {
   }
 
   @Test
+  void gitlabCaseReadsItsProjectThroughGlabOnTheStandsHostInsteadOfTheProjectsCommands()
+      throws Exception {
+    String dist = Files.readString(SHIPPED.resolve("jagt.server.yml.dist"));
+
+    String yml =
+        new TrackStarter(RunTrack.SERVER, List.of(ExampleProject.SHELF_API), Host.GITLAB, true)
+            .jagtYml(dist, PLACE);
+
+    assertThat(yml)
+        .contains("      url: file:///home/run/remotes/shelf-api.git\n")
+        .contains("      codeHost: gitlab\n      codeHostName: stand.example\n")
+        .doesNotContain("pipelineCommand");
+  }
+
+  @Test
   void starterThatLostLineAnEditNeedsFailsNamingTheStarter() {
-    TrackStarter starter = new TrackStarter(RunTrack.SERVER, List.of(), false);
+    TrackStarter starter = new TrackStarter(RunTrack.SERVER, List.of(), Host.COMMAND, false);
 
     assertThatThrownBy(() -> starter.jagtYml("orchestrator: {}\n", PLACE))
         .isInstanceOf(StandFailure.class)

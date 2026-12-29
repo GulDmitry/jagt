@@ -1,15 +1,19 @@
 package dev.jagt.orchestrator.stand.realwork.home;
 
+import dev.jagt.orchestrator.stand.FakeGlab;
 import dev.jagt.orchestrator.stand.ServerHome;
 import dev.jagt.orchestrator.stand.ServerRun;
 import dev.jagt.orchestrator.stand.StandClock;
 import dev.jagt.orchestrator.stand.StandFailure;
+import dev.jagt.orchestrator.stand.StandHost;
 import dev.jagt.orchestrator.stand.StandShell;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCorpus;
 import dev.jagt.orchestrator.stand.realwork.live.LiveHuman;
 import dev.jagt.orchestrator.stand.realwork.live.LiveWatch;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -21,7 +25,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Runs one case of the corpus on one track and writes its record. A dry run ends once the scripted
@@ -80,18 +86,22 @@ public final class RealWorkRun {
   }
 
   public void writeTo(Path record) throws IOException, URISyntaxException {
-    Files.createDirectories(record.getParent());
-    Files.writeString(record, record().text());
+    Path folder = Files.createDirectories(Objects.requireNonNull(record.getParent()));
+    Files.writeString(record, record(folder).text());
   }
 
-  private RealWorkRecord record() throws IOException, URISyntaxException {
+  private RealWorkRecord record(Path folder) throws IOException, URISyntaxException {
     URL seeds = RealWorkRun.class.getResource(SEEDS);
     if (seeds == null) {
       throw new StandFailure(SEEDS + " is not on the stand's classpath");
     }
     String scenario = "realwork-" + work.id() + "-" + track.id();
-    RealWorkHome home = new RealWorkHome(work, track, dry, Path.of(seeds.toURI()));
-    try (ServerRun run = server.start(scenario, home)) {
+    try (StandHost host = glabHost(folder.resolve(scenario));
+        ServerRun run =
+            server.start(
+                scenario,
+                new RealWorkHome(
+                    work, track, dry, Path.of(seeds.toURI()), host == null ? 0 : host.port()))) {
       List<String> observed = new ArrayList<>();
       run.board().run("intake");
       if (dry) {
@@ -99,6 +109,9 @@ public final class RealWorkRun {
           await(() -> statuses(run).containsValue(PLANNED), OPENING, "no task reached " + PLANNED);
           statuses(run).keySet().forEach(task -> run.board().press(task, "approve-plan"));
           await(() -> statuses(run).containsValue(READY), OPENING, "no task reached " + READY);
+        }
+        if (work.host() == Host.GITLAB) {
+          observed.addAll(relayed(run));
         }
         observed.addAll(
             new FixtureProof(StandShell::run, run.root(), freePort()).answers(work.projects()));
@@ -111,6 +124,39 @@ public final class RealWorkRun {
       observed.addAll(new BoardReads(run.board().state()).lines());
       run.passed();
       return new RealWorkRecord(work, track, observed);
+    }
+  }
+
+  private @Nullable StandHost glabHost(Path directory) throws IOException {
+    return work.host() == Host.GITLAB
+        ? StandHost.listen(directory, InetAddress.getByAddress(new byte[4])).start()
+        : null;
+  }
+
+  private List<String> relayed(ServerRun run) {
+    run.board().run("autoreview");
+    String job = FakeGlab.CHILD_JOB;
+    String thread = FakeGlab.OPEN_THREAD;
+    Path heard = new HomePaths(run.root()).heard();
+    try {
+      await(() -> heard(heard).contains(job), OPENING, "the session heard no failing job " + job);
+      await(() -> heard(heard).contains(thread), OPENING, "the session heard no open thread");
+    } catch (StandFailure silent) {
+      throw new StandFailure(
+          "the session heard no failing job "
+              + job
+              + " or no open thread; it heard: "
+              + heard(heard),
+          silent);
+    }
+    return List.of("the session heard the failing job " + job, "the session heard the thread");
+  }
+
+  private static String heard(Path file) {
+    try {
+      return Files.exists(file) ? Files.readString(file) : "";
+    } catch (IOException e) {
+      throw new StandFailure("cannot read " + file, e);
     }
   }
 

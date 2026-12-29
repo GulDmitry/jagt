@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.stand.realwork.home;
 import dev.jagt.orchestrator.stand.ServerHome;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.ExampleProject;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -13,7 +14,23 @@ import java.util.stream.Collectors;
  * A track's shipped starter rewritten for a run's home. A dry run also swaps the agent for the
  * scripted session and turns off every role that would call a model.
  */
-record TrackStarter(RunTrack track, List<ExampleProject> projects, boolean dry) {
+record TrackStarter(RunTrack track, List<ExampleProject> projects, Host host, boolean dry) {
+
+  static final String GITLAB_HOST = "stand.example";
+
+  private static final String COMMANDS =
+      """
+            codeHost: command
+            pipelineCommand: ["./ci.sh", "state", "{sha}"]
+            retryCommand: ["./ci.sh", "retry", "{pipeline}"]
+            notesCommand: ["./ci.sh", "notes", "{request}"]
+      """;
+  private static final String GITLAB =
+      """
+            codeHost: gitlab
+            codeHostName: %s
+      """
+          .formatted(GITLAB_HOST);
 
   private static final String CODE_REVIEWER =
       "(?<=    code-reviewer:[^\\n]{0,200}\\n      enabled: )true";
@@ -39,30 +56,25 @@ record TrackStarter(RunTrack track, List<ExampleProject> projects, boolean dry) 
   }
 
   private String block(ExampleProject project, HomePaths inside) {
+    String remote = (host == Host.GITLAB ? "file://" : "") + inside.remote(project);
     String source =
-        track == RunTrack.SERVER
-            ? "url: " + inside.remote(project)
-            : "path: " + inside.checkout(project);
+        track == RunTrack.SERVER ? "url: " + remote : "path: " + inside.checkout(project);
     String setup =
         project.setup().isEmpty() ? "" : "      setupCommand: [\"" + project.setup() + "\"]\n";
     return """
         %s:
           %s
           baseBranch: origin/main
-          codeHost: command
-          pipelineCommand: ["./ci.sh", "state", "{sha}"]
-          retryCommand: ["./ci.sh", "retry", "{pipeline}"]
-          notesCommand: ["./ci.sh", "notes", "{request}"]
-    %s\
+    %s%s\
     """
-        .formatted(project.folder(), source, setup);
+        .formatted(project.folder(), source, host == Host.GITLAB ? GITLAB : COMMANDS, setup);
   }
 
   private static List<Edit> server(ServerHome.Place place, HomePaths inside) {
     List<Edit> edits = new ArrayList<>();
     edits.add(
         new Edit(
-            "  tracker:\\n",
+            "  tracker:\\n    mode: \"off\"[^\\n]*\\n",
             "  tracker:\n    mode: take\n    workflow: file\n    file: \""
                 + inside.tickets()
                 + "\"\n    startStatus: open\n"));

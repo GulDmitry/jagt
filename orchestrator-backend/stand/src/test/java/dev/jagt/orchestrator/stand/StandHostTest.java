@@ -107,6 +107,23 @@ class StandHostTest {
   }
 
   @Nested
+  class FakeGlabRoute {
+    @Test
+    void answersTheFakeGlabOnItsOwnRouteAtThePortItReports() throws Exception {
+      HttpRequest known =
+          HttpRequest.newBuilder(URI.create(host.baseUrl() + "/glab"))
+              .POST(BodyPublishers.ofString("auth\0status\0"))
+              .build();
+
+      HttpResponse<String> answered = client.send(known, BodyHandlers.ofString());
+
+      assertThat(answered.statusCode()).isEqualTo(200);
+      assertThat(answered.body()).contains("Logged in");
+      assertThat(host.baseUrl()).endsWith(":" + host.port());
+    }
+  }
+
+  @Nested
   class FakeGhAndRequests {
     @Test
     void answersTheFakeGhWithItsOutputAndRefusesAnUnknownCommandWith400() throws Exception {

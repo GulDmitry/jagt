@@ -16,46 +16,25 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
 
 /** Reads and re-runs a pipeline through {@code glab}. */
-@RequiredArgsConstructor
 final class GitLabPipelines implements PipelineDriver {
 
   private static final String MARKER = "/pipelines/";
-  private static final String SCRIPT_FAILURE = "script_failure";
 
   private final HostCli cli;
+  private final GitLabFailedJobs failed;
+
+  GitLabPipelines(HostCli cli) {
+    this.cli = cli;
+    failed = new GitLabFailedJobs(cli);
+  }
 
   @Override
   public Answer<List<FailedJob>> failedJobs(HostSettings host, String pipelineUrl) {
     return HostAddress.ofPipeline(pipelineUrl, MARKER, true)
-        .map(this::failedJobsOf)
+        .map(failed::of)
         .orElseGet(() -> HostAnswers.notPipeline(pipelineUrl));
-  }
-
-  private Answer<List<FailedJob>> failedJobsOf(HostAddress address) {
-    return HostAnswers.then(
-        cli.parsed(
-            cli.run(
-                address.hostname(),
-                api(address, "/pipelines/" + address.id() + "/jobs?scope[]=failed&per_page=100")),
-            GitLabPipelineReplies::jobs),
-        jobs ->
-            new Answer<>(
-                Optional.of(jobs.stream().map(job -> read(address, job)).toList()),
-                TokenUsage.NONE));
-  }
-
-  private FailedJob read(HostAddress address, FailedJob job) {
-    if (job.infrastructure() || !SCRIPT_FAILURE.equals(job.reason())) {
-      return job;
-    }
-    Answer<String> trace =
-        cli.run(address.hostname(), api(address, "/jobs/" + job.id() + "/trace"));
-    return trace.facts().filter(GitLabJobTraces::endedBeforeScript).isPresent()
-        ? new FailedJob(job.id(), job.name(), job.reason(), true)
-        : job;
   }
 
   @Override

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class GitLabJobTracesTest {
+class GitLabPipelineRepliesTraceTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"get_sources", "prepare_executor", "prepare_script", "restore_cache"})
@@ -19,7 +19,7 @@ class GitLabJobTracesTest {
             + section
             + "\r\u001b[0KERROR: Job failed: exit code 128\n";
 
-    assertThat(GitLabJobTraces.endedBeforeScript(trace)).isTrue();
+    assertThat(GitLabPipelineReplies.endedBeforeScript(trace)).isTrue();
   }
 
   @Test
@@ -30,7 +30,7 @@ class GitLabJobTracesTest {
             + "section_start:1700000002:step_script\r\u001b[0Kmvn verify\n"
             + "ERROR: Job failed: exit code 1\n";
 
-    assertThat(GitLabJobTraces.endedBeforeScript(trace)).isFalse();
+    assertThat(GitLabPipelineReplies.endedBeforeScript(trace)).isFalse();
   }
 
   @ParameterizedTest
@@ -41,6 +41,6 @@ class GitLabJobTracesTest {
         "section_start:1700000000:after_script\r\n"
       })
   void jobDidNotEndBeforeItsScriptStepWhenItOpenedNoSectionBeforeIt(String trace) {
-    assertThat(GitLabJobTraces.endedBeforeScript(trace)).isFalse();
+    assertThat(GitLabPipelineReplies.endedBeforeScript(trace)).isFalse();
   }
 }

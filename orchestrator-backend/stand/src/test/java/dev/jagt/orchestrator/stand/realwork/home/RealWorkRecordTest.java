@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ class RealWorkRecordTest {
             List.of(),
             new Arrival(List.of("ABC-42 — Members"), "", ""),
             new Expectation("one question", "drop it", "NEEDS INPUT"),
+            Host.COMMAND,
             List.of());
 
     String text =
@@ -53,6 +55,7 @@ class RealWorkRecordTest {
             List.of(),
             new Arrival(List.of("ABC-42 — Members"), "", ""),
             new Expectation("fixes it", "", "DEPLOYED"),
+            Host.COMMAND,
             List.of());
 
     String text = new RealWorkRecord(work, RunTrack.SERVER, List.of()).text();

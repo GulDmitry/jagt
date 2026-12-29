@@ -176,8 +176,10 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/review/*` |
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/round/*` |
 | review | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/change/*` |
+| review | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/codehost/cli/gitlab/GitLabFailedJobs.java` |
 | review-actors | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/review/*` |
 | review-actors | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
+| review-actors | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/ReplyPostsAudit.java` |
 | review-actors | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/review/*` |
 | review-actors | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/task/*` |
 | runtime | `.claude/settings.json` |

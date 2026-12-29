@@ -19,7 +19,8 @@ public final class StandHost implements AutoCloseable {
     this.store = store;
     this.gh = new FakeGh(store);
     server.createContext("/mcp", new McpRoute(rpc));
-    server.createContext("/gh", new GhRoute(gh));
+    server.createContext("/gh", new CliRoute(gh::run));
+    server.createContext("/glab", new CliRoute(new FakeGlab()::run));
     server.createContext("/app", this::page);
   }
 
@@ -37,6 +38,10 @@ public final class StandHost implements AutoCloseable {
 
   public String mcpUrl(String host) {
     return "http://" + host + ":" + server.getAddress().getPort() + "/mcp";
+  }
+
+  public int port() {
+    return server.getAddress().getPort();
   }
 
   public String baseUrl() {

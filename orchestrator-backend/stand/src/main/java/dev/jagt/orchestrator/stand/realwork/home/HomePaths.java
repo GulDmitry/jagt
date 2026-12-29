@@ -34,6 +34,14 @@ public record HomePaths(Path root) {
     return root.resolve("password-hash");
   }
 
+  Path heard() {
+    return root.resolve("heard.log");
+  }
+
+  Path bin() {
+    return root.resolve("bin");
+  }
+
   Path session() {
     return root.resolve("dry-session.sh");
   }

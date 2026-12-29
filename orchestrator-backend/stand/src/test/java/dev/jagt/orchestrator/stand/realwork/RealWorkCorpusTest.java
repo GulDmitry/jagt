@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Arrival;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Track;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,7 +23,7 @@ class RealWorkCorpusTest {
   void everyShippedCaseParses() {
     List<RealWorkCase> cases = RealWorkCorpus.shipped().cases();
 
-    assertThat(cases).hasSize(103);
+    assertThat(cases).hasSize(104);
   }
 
   @Test
@@ -67,6 +68,7 @@ class RealWorkCorpusTest {
                     "Members ask for longer loans.",
                     "both tickets open within the same hour"),
                 new Expectation("the second to deploy asks", "keep 21", "the first DEPLOYED"),
+                Host.COMMAND,
                 List.of(
                     new Owed("task-flow", "A stalled deploy conflict is the human's"),
                     new Owed("gap", "two tickets contradicting each other"))));
@@ -90,9 +92,29 @@ class RealWorkCorpusTest {
     assertThat(corpus.cases().getFirst().projects()).isEmpty();
   }
 
+  @Test
+  void caseNamingGitlabHostReadsItsRequestsThroughTheStandsGlab() {
+    RealWorkCorpus corpus =
+        RealWorkCorpus.parse(
+            """
+            # H. Flaky CI
+            ## H6
+            track: server
+            host: gitlab
+            projects: none
+            event: red child pipeline
+            must: the round names the job
+            end: relayed
+            gap: card
+            """);
+
+    assertThat(corpus.cases().getFirst().host()).isEqualTo(Host.GITLAB);
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
+        "# A. K\n## A1\ntrack: both\nhost: svn\nprojects: none\nevent: k\nmust: s\nend: o\ngap: g",
         "## A1\ntrack: both\nprojects: none\nevent: kill\nmust: stop\nend: off\ngap: card",
         "# A. Kin\n## A1\nprojects: none\nevent: kill\nmust: stop\nend: off\ngap: card",
         "# A. Kin\n## A1\ntrack: sky\nprojects: none\nevent: kill\nmust: stop\nend: off\ngap: card",

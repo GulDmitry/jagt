@@ -10,8 +10,20 @@ post() {
 }
 
 report() {
-  post /mcp '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_agent_status","arguments":{"status":"'"$1"'","message":"'"$2"'","why":"the dry session reports","switches":{"visualize":"no - one line changes"}}}}'
+  post /mcp '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_agent_status","arguments":{"status":"'"$1"'","message":"'"$2"'","why":"the dry session reports","switches":{"visualize":"no - one line changes"}'"$3"'}}}'
 }
+
+if [ -n '@REVIEW_READ@' ] && printf '%s\n' "$@" | grep -qx -- '-p' && printf '%s' "$*" | grep -q pipelineStatus; then
+  while [ $# -gt 0 ]; do
+    if [ "$1" = --settings ]; then
+      gate=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$2")
+      printf '{"tool_name":"StructuredOutput","tool_input":{}}' | sh -c "$gate" >/dev/null
+    fi
+    shift
+  done
+  printf '%s\n' '@REVIEW_READ@'
+  exit 0
+fi
 
 post /api/agent/session/working ''
 printf '# Plan\n\nAdd one line to README.md.\n\n## Acceptance criteria\n\n- [here, own] README.md ends with the new line.\n' >plan.md
@@ -19,10 +31,12 @@ report PLAN_PENDING "one line in README.md"
 echo "session planned"
 while read -r line; do
   echo "got: $line"
+  printf '%s\n' "$line" >>@HEARD@
+  if [ -f task_context.md ]; then cat task_context.md >>@HEARD@; fi
   if [ ! -f task_notes.md ]; then
     printf 'dry run\n' >task_notes.md
     echo "A dry run was here." >>README.md
     git -c user.name=agent -c user.email=agent@example.invalid commit -qam "A dry run's change"
-    report REVIEW_PENDING "done"
+    report REVIEW_PENDING "done" '@REQUEST@'
   fi
 done

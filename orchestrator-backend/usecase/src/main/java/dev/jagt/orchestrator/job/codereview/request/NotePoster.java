@@ -85,6 +85,13 @@ public class NotePoster {
 
   private Posting outcomeOf(Subject subject, Note note, Answer<String> posted, boolean onRequest) {
     if (posted.facts().isPresent()) {
+      log.atInfo()
+          .setMessage("reviewer note posted")
+          .addKeyValue("url", subject.url())
+          .addKeyValue("replyTo", note.replyTo())
+          .addKeyValue("note", posted.facts().get())
+          .addKeyValue("path", "reviewer")
+          .log();
       return new Posting(Outcome.POSTED, List.of(entry(note)));
     }
     if (onRequest) {

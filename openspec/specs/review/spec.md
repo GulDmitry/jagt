@@ -52,6 +52,7 @@ A round read taken before the head moved MUST relay, mark and move nothing.
 - **WHEN** checks are red, no comments **THEN** the agent fixes the build and hands back
 - **WHEN** the red is not in the code, or nothing here reads it, and the host does not call it infrastructure
 - **THEN** the session changes nothing and asks you, naming the job
+- **WHEN** ABC-42 is red only in a bridge's child pipeline, at any depth **THEN** the round names its failing jobs and relays every open thread
 #### Scenario: A red read taken before a push
 - **WHEN** a round read ABC-42's checks red, then the session pushed, and the read lands after the push
 - **THEN** it is dropped: nothing is relayed, the status stays, the task does not stop, and the next read of the new head decides
