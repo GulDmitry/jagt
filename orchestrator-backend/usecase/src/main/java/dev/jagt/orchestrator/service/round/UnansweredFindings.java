@@ -39,10 +39,11 @@ public class UnansweredFindings {
             round.threads()
                 + " finding(s) of the latest review round await your block in "
                 + Artifact.REPLIES.fileName()
+                + " — answer each"
                 + (task.round().untaken() == null
                     ? ""
-                    : ", naming round " + task.round().untaken().tag())
-                + " — answer each, then ship");
+                    : ", name round " + task.round().untaken().tag() + " in your report")
+                + ", then ship");
   }
 
   private Optional<String> unread(String taskId, TaskState task) {

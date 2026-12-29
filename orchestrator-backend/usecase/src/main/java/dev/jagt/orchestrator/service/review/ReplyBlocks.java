@@ -68,9 +68,9 @@ public record ReplyBlocks(List<Block> blocks) {
     UNKNOWN
   }
 
-  /** The host's number of a note id, without a driver's prefix. */
+  /** The host's number of a note id, without its repository's or its driver's prefix. */
   public static String number(String noteId) {
-    return noteId.replaceFirst("^\\D+-", "");
+    return noteId.substring(noteId.lastIndexOf(':') + 1).replaceFirst("^\\D+-", "");
   }
 
   /**

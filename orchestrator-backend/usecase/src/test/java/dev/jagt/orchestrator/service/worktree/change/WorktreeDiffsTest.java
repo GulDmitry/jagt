@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class WorktreeDiffsTest {
@@ -129,6 +130,27 @@ class WorktreeDiffsTest {
 
   @Nested
   class AgentLines {
+    @Test
+    @Tag("scenario:review/a-repository-cut-from-another-base")
+    void countsRepositoryTheTicketBaseLacksAgainstItsOwnBase() {
+      when(configService.project("web"))
+          .thenReturn(new ProjectConfig("/web", "origin/main", "dev", List.of()));
+      when(changedFiles.agentFileLinesAdded(Path.of("/web"), Path.of("/wt-web"), "hotfix/ABC-42"))
+          .thenThrow(new Processes.CommandFailed("git merge-base in /wt-web failed (exit 128)"));
+      when(changedFiles.agentFileLinesAdded(Path.of("/web"), Path.of("/wt-web"), "origin/main"))
+          .thenReturn(1);
+
+      Optional<Integer> added =
+          new WorktreeDiffs(
+                  new WorktreeRepos(configService), diffReads, changedFiles, mock(RoundDiffs.class))
+              .agentFileLinesAdded(
+                  TaskStateBuilder.of("web", "/wt-web", TaskStatus.REVIEW_PENDING)
+                      .ticket(ticket -> ticket.baseBranch("hotfix/ABC-42"))
+                      .build());
+
+      assertThat(added).contains(1);
+    }
+
     @Test
     void addsUpTheAgentFileLinesEveryRepositoryTookOn() {
       when(configService.project("demo"))

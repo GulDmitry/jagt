@@ -89,6 +89,21 @@ test("theEditIsSent whenABoxIsRewrittenAndTicked", async () => {
   mock.restoreAll();
 });
 
+// scenario: review-actors/a-second-press-while-a-post-is-in-flight
+test("postIsDisabled whileThePostRunsAndOffersAgainOnceRefused", async () => {
+  const sent = answering('{"message":"posted 1"}');
+  const { view } = tab("ABC-6");
+  view().tick(view().boxes[FIRST])(checked(true));
+
+  const first = view().post();
+  assert.equal(view().some, false);
+  const second = view().post();
+  await Promise.all([first, second]);
+
+  assert.equal(sent.mock.calls.length, SECOND);
+  mock.restoreAll();
+});
+
 // scenario: board-workspace/reading-the-replies
 test("noCheckboxStands whenTheBoxIsEmpty", () => {
   const { view } = tab("ABC-4");

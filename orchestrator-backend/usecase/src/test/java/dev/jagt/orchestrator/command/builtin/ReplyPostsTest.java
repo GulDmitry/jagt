@@ -129,6 +129,42 @@ class ReplyPostsTest {
   }
 
   @Test
+  @Tag("scenario:review-actors/a-second-press-while-a-post-is-in-flight")
+  void postsBlockOnceWhenAnotherPressArrivesBeforeTheFirstIsRemembered(@TempDir Path worktree)
+      throws Exception {
+    Files.writeString(worktree.resolve("review_replies.md"), FILE);
+    var task = roundOpenedTask(worktree).buildOnRequest();
+    ReplyPosts.Posts[] second = new ReplyPosts.Posts[1];
+    when(notes.post(eq("api"), eq("http://mr/1"), any()))
+        .thenAnswer(_ -> {
+          if (second[0] == null) {
+            second[0] = poster.post(task, Map.of("21", "Done."));
+          }
+          return new Answer<>(Optional.of("99"), TokenUsage.NONE, "");
+        });
+
+    ReplyPosts.Posts first = poster.post(task, Map.of("21", "Done."));
+
+    assertThat(first.posted()).containsExactly("21");
+    assertThat(second[0].posted()).isEmpty();
+    assertThat(second[0].failed()).containsOnlyKeys("21");
+    verify(notes).post(eq("api"), eq("http://mr/1"), any());
+  }
+
+  @Test
+  @Tag("scenario:review-actors/a-second-press-while-a-post-is-in-flight")
+  void refusesBlockPostedBeforeWithoutPostingItAgain(@TempDir Path worktree) throws Exception {
+    Files.writeString(worktree.resolve("review_replies.md"), FILE);
+    var task = roundOpenedTask(worktree).buildOnRequest();
+    poster.post(task, Map.of("21", "Done."));
+
+    ReplyPosts.Posts again = poster.post(task, Map.of("21", "Done."));
+
+    assertThat(again.posted()).isEmpty();
+    verify(notes).post(eq("api"), eq("http://mr/1"), any());
+  }
+
+  @Test
   void answersNoPickNamingNoNoteForTheBlockWithoutNoteNumber(@TempDir Path worktree)
       throws Exception {
     Files.writeString(

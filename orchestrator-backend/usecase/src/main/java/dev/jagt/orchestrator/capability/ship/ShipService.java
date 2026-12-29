@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.flow.view.Refusal;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.StateService;
+import dev.jagt.orchestrator.service.review.DraftBlocks;
 import dev.jagt.orchestrator.service.turn.RepliesInstruction;
 import dev.jagt.orchestrator.service.turn.StepDoors;
 import dev.jagt.orchestrator.task.TaskState;
@@ -68,7 +69,7 @@ public class ShipService {
                 taskId,
                 carrying,
                 found.targets().size() > 1,
-                repliesStep(taskId, config),
+                repliesStep(taskId, task, config),
                 review.description(task, config)),
             SessionStanding.of(task))) {
       return notSent(taskId, task);
@@ -123,9 +124,11 @@ public class ShipService {
             config.codeReview().mrTitlePatternOrDefault(), taskId, task.ticket().title());
   }
 
-  private String repliesStep(String taskId, ConfigFile config) {
+  private String repliesStep(String taskId, TaskState task, ConfigFile config) {
     return replyInstruction
         .repliesStep(taskId, config)
-        .orElseGet(() -> ShipReplies.step(config, replyInstruction.postsPersonReplies(config)));
+        .orElseGet(() ->
+            ShipReplies.step(config, replyInstruction.postsPersonReplies(config))
+                + ShipReplies.skipping(config, DraftBlocks.postedNotes(task)));
   }
 }

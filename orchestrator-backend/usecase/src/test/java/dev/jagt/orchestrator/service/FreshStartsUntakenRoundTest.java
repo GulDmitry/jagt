@@ -55,7 +55,8 @@ class FreshStartsUntakenRoundTest {
                     .trail(
                         new RoundTrail(
                             List.of(
-                                new RoundTrail.Round(1_000, 1, "d1", RoundKey.stored("thread n1"))),
+                                new RoundTrail.Round(
+                                    1_000, 1, "d1", RoundKey.stored("thread t1 105840"))),
                             0)))
             .build());
   }
@@ -71,7 +72,8 @@ class FreshStartsUntakenRoundTest {
         .endsWith(ROUND);
 
     state.updateTask("ABC-1", task -> task.withRound(r -> r.answeredBy(ANSWER)));
-    Files.writeString(root.resolve("review_replies.md"), "## thread\nFIXED\n");
+    Files.writeString(
+        root.resolve("review_replies.md"), "## http://mr/1#note_105840\nFIXED - Done.\n");
 
     assertThat(state.task("ABC-1").orElseThrow().round().untaken()).isNull();
     assertThat(findings.awaiting("ABC-1")).isEmpty();

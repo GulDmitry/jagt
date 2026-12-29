@@ -1,6 +1,8 @@
 package dev.jagt.orchestrator.service;
 
 import dev.jagt.orchestrator.flow.StageStatuses;
+import dev.jagt.orchestrator.service.review.DraftBlocks;
+import dev.jagt.orchestrator.service.review.ReplyBlocks;
 import dev.jagt.orchestrator.service.session.OfferedModels;
 import dev.jagt.orchestrator.service.worktree.FileIo;
 import dev.jagt.orchestrator.service.worktree.TaskSpecs;
@@ -8,18 +10,19 @@ import dev.jagt.orchestrator.service.worktree.change.WorktreeDiffs;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.plan.Artifact;
 import dev.jagt.orchestrator.task.review.RoundTrail;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /** Why a session may not hand its round back yet, which only the worktree can say. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class HandBackDue {
 
   private final WorktreeDiffs worktreeChanges;
@@ -33,17 +36,28 @@ public class HandBackDue {
   }
 
   public Optional<String> owed(String taskId, TaskState task) {
-    return notesOwed(task).or(() -> repliesOwed(task)).or(() -> specs.owed(taskId, task));
+    return notesOwed(task).or(() -> repliesOwed(taskId, task)).or(() -> specs.owed(taskId, task));
   }
 
-  private Optional<String> repliesOwed(TaskState task) {
+  private Optional<String> repliesOwed(String taskId, TaskState task) {
     return unanswered(task)
-        .map(round ->
-            round.threads()
-                + " thread(s) were relayed and "
-                + Artifact.REPLIES.fileName()
-                + " was not written since: write a block for each thread awaiting your answer,"
-                + " whatever the checks say, then hand back");
+        .map(round -> {
+          logRefused(taskId, unmatched(round, task));
+          return round.threads()
+              + " thread(s) were relayed and "
+              + Artifact.REPLIES.fileName()
+              + " was not written since: write a block for each thread awaiting your answer,"
+              + " whatever the checks say, then hand back";
+        });
+  }
+
+  private static void logRefused(String taskId, List<String> unmatched) {
+    log.atWarn()
+        .setMessage("hand-back refused")
+        .addKeyValue("task", taskId)
+        .addKeyValue("reason", "replies missing")
+        .addKeyValue("note", String.join(",", unmatched))
+        .log();
   }
 
   /** The newest relayed round whose threads the session has written no block for since. */
@@ -54,26 +68,38 @@ public class HandBackDue {
         .filter(round ->
             task.standing().history().stream()
                 .noneMatch(step -> StageStatuses.shipping(step.status()) && step.at() > round.at()))
-        .filter(round ->
-            olderThan(
-                round.at(),
-                Path.of(task.placement().worktreePath()).resolve(Artifact.REPLIES.fileName())));
+        .filter(round -> !answeredBy(round, task));
   }
 
-  private static boolean olderThan(long relayedAt, Path file) {
-    if (!Files.exists(file)) {
-      return true;
+  private static boolean answeredBy(RoundTrail.Round round, TaskState task) {
+    return round.key().noteIds().isEmpty()
+        ? !DraftBlocks.answeredNotes(task).isEmpty()
+        : unmatched(round, task).isEmpty();
+  }
+
+  /**
+   * The relayed threads no block answers. A thread of a host names a note a block heading links; a
+   * thread read before any request exists names a hash no heading can carry, so it is answered by
+   * the number of blocks under a heading linking none, a {@code file:line} one.
+   */
+  private static List<String> unmatched(RoundTrail.Round round, TaskState task) {
+    Set<String> answered = DraftBlocks.answeredNotes(task);
+    List<String> ids = round.key().noteIds();
+    List<String> missing =
+        new ArrayList<>(
+            ids.stream()
+                .filter(id -> isNote(id) && !answered.contains(ReplyBlocks.number(id)))
+                .toList());
+    List<String> hashed = ids.stream().filter(id -> !isNote(id)).toList();
+    if (!hashed.isEmpty() && hashed.size() > DraftBlocks.unlinkedAnswers(task)) {
+      missing.addAll(hashed);
     }
-    try {
-      return Files.getLastModifiedTime(file).toMillis() < relayedAt;
-    } catch (IOException e) {
-      log.atWarn()
-          .setMessage("file stat failed")
-          .addKeyValue("path", file)
-          .addKeyValue("cause", Causes.of(e))
-          .log();
-      return false;
-    }
+    return missing;
+  }
+
+  private static boolean isNote(String id) {
+    String number = ReplyBlocks.number(id);
+    return !number.isEmpty() && number.chars().allMatch(Character::isDigit);
   }
 
   private Optional<String> notesOwed(TaskState task) {

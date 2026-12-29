@@ -146,11 +146,7 @@ public class WorktreeDiffs {
     int added = 0;
     for (TaskRepo repo : WorktreeRepos.placed(task)) {
       try {
-        String project = Objects.requireNonNull(repo.project());
-        String base = task.ticket().baseBranchOr(repos.project(project).baseBranch());
-        added +=
-            changedFiles.agentFileLinesAdded(
-                repos.projectPath(project), Path.of(repo.worktreePath()), base);
+        added += agentLinesCutFromItsBase(task, repo);
         repos.reportReadable(repo.worktreePath());
       } catch (Processes.CommandFailed | IllegalArgumentException e) {
         repos.reportUnreadable(repo.worktreePath(), e);
@@ -158,6 +154,26 @@ public class WorktreeDiffs {
       }
     }
     return Optional.of(added);
+  }
+
+  /**
+   * A repository the ticket's base branch does not exist in was cut from its project's own base, so
+   * its lines are counted against that.
+   */
+  private int agentLinesCutFromItsBase(TaskState task, TaskRepo repo) {
+    String project = Objects.requireNonNull(repo.project());
+    String own = repos.project(project).baseBranch();
+    String ticketed = task.ticket().baseBranchOr(own);
+    Path projectPath = repos.projectPath(project);
+    Path worktree = Path.of(repo.worktreePath());
+    try {
+      return changedFiles.agentFileLinesAdded(projectPath, worktree, ticketed);
+    } catch (Processes.CommandFailed missingBase) {
+      if (ticketed.equals(own)) {
+        throw missingBase;
+      }
+      return changedFiles.agentFileLinesAdded(projectPath, worktree, own);
+    }
   }
 
   /** A task's diff text, and why a repository's could not be read; blank when all were. */

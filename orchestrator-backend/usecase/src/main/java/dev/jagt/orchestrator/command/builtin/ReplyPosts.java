@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +46,7 @@ class ReplyPosts {
   private final RequestNotes notes;
   private final ConfigService configService;
   private final StateService state;
+  private final Map<String, Boolean> inFlight = new ConcurrentHashMap<>();
 
   /**
    * The press of Post selected: {@code body} is a JSON object of note number to the text of its
@@ -71,14 +72,30 @@ class ReplyPosts {
     Posts done = post(held.get(), picked);
     ReplyPostsAudit.record(id, done.posted(), done.failed());
     String failed =
-        done.failed().entrySet().stream()
-            .map(entry -> "note " + entry.getKey() + ": " + entry.getValue())
-            .collect(Collectors.joining("; "));
+        String.join(
+            "; ",
+            done.failed().entrySet().stream()
+                .map(entry -> "note " + entry.getKey() + ": " + entry.getValue())
+                .toList());
     return "posted " + done.posted().size() + (failed.isEmpty() ? "" : "; not posted: " + failed);
   }
 
   /** {@code texts} maps the note number of each picked block to the text of its box. */
   Posts post(TaskState task, Map<String, String> texts) {
+    String worktree = String.valueOf(task.placement().worktreePath());
+    if (inFlight.putIfAbsent(worktree, Boolean.TRUE) != null) {
+      Map<String, String> refused = new LinkedHashMap<>();
+      texts.keySet().forEach(note -> refused.put(note, "a post for this task is still in flight"));
+      return new Posts(List.of(), refused);
+    }
+    try {
+      return postPending(task, texts);
+    } finally {
+      inFlight.remove(worktree);
+    }
+  }
+
+  private Posts postPending(TaskState task, Map<String, String> texts) {
     Map<String, ReplyBlocks.Block> pending = new LinkedHashMap<>();
     drafts.pendingBlocks(task).stream()
         .filter(block -> !block.note().isEmpty())

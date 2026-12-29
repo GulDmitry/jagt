@@ -2,6 +2,8 @@ package dev.jagt.orchestrator.capability.ship;
 
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.task.review.AiLine;
+import java.util.Set;
+import java.util.TreeSet;
 
 final class ShipReplies {
 
@@ -18,6 +20,17 @@ final class ShipReplies {
     return config.codeReview().postReviewRepliesOrDefault()
         ? step.replace(THREADS, AI_LINE + THREADS)
         : step;
+  }
+
+  /** Names the blocks the board already posted, which the ship must not post again. */
+  static String skipping(ConfigFile config, Set<String> postedNotes) {
+    if (postedNotes.isEmpty() || !config.codeReview().postReviewRepliesOrDefault()) {
+      return "";
+    }
+    return "These blocks were already posted from the board: NEVER post them again, leave them in"
+        + " the file, answering notes "
+        + String.join(", ", new TreeSet<>(postedNotes))
+        + ".\n";
   }
 
   private static String postingStep(ConfigFile config, boolean personReplies) {

@@ -6,7 +6,7 @@ import { postReplies, refusal } from "../core/api.js";
 const edits = new Map();
 const ticked = new Set();
 
-/** A new round's reply to a thread is a new block, so it starts unedited. @param {string} task @param {Draft} block */
+/** @param {string} task @param {Draft} block */
 const keyOf = (task, block) => `${task}|${block.note}|${block.reply}`;
 
 /** @param {string} key @param {boolean} on */
@@ -18,13 +18,9 @@ const mark = (key, on) => {
   }
 };
 
-/**
- * The Drafted review tab's boxes for one task; an edit and a tick live here until posted.
- * @param {{ id: string, draftedBlocks?: Draft[] }} task
- * @param {{ repaint: () => void, announce: (message: string) => void }} hooks
- */
-export const model = (task, { announce, repaint }) => {
-  const boxes = (task.draftedBlocks ?? []).map((block) => {
+/** @param {{ id: string, draftedBlocks?: Draft[] }} task */
+const boxesOf = (task) =>
+  (task.draftedBlocks ?? []).map((block) => {
     const key = keyOf(task.id, block);
     const text = edits.get(key) ?? block.reply;
     return {
@@ -35,6 +31,14 @@ export const model = (task, { announce, repaint }) => {
       ticked: ticked.has(key),
     };
   });
+
+/**
+ * The Drafted review tab's boxes for one task; an edit and a tick live here until posted.
+ * @param {{ id: string, draftedBlocks?: Draft[] }} task
+ * @param {{ repaint: () => void, announce: (message: string) => void }} hooks
+ */
+export const model = (task, { announce, repaint }) => {
+  const boxes = boxesOf(task);
   const open = boxes.filter((box) => box.pickable);
   const picked = open.filter((box) => box.ticked);
   /** @param {(typed: Typed) => void} act */
@@ -47,19 +51,25 @@ export const model = (task, { announce, repaint }) => {
     boxes,
     edit: (/** @type {(typeof boxes)[0]} */ box) =>
       then(({ target }) => edits.set(box.key, target.value)),
-    post: () =>
-      postReplies(
+    post: () => {
+      if (!picked.length) {
+        return Promise.resolve();
+      }
+      picked.forEach((box) => mark(box.key, false));
+      repaint();
+      return postReplies(
         task.id,
         Object.fromEntries(picked.map((box) => [box.note, box.text])),
       )
         .then(
-          ({ message }) => {
-            picked.forEach((box) => mark(box.key, false));
-            announce(message);
+          ({ message }) => announce(message),
+          (error) => {
+            picked.forEach((box) => mark(box.key, true));
+            announce(refusal(error));
           },
-          (error) => announce(refusal(error)),
         )
-        .finally(repaint),
+        .finally(repaint);
+    },
     some: Boolean(picked.length),
     tick: (/** @type {(typeof boxes)[0]} */ box) =>
       then(({ target }) => mark(box.key, target.checked)),

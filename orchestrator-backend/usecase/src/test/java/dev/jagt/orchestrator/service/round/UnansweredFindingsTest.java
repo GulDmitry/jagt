@@ -116,6 +116,9 @@ class UnansweredFindingsTest {
     when(handBackDue.unanswered(task)).thenReturn(Optional.of(relayed));
 
     assertThat(findings.awaiting("ABC-42"))
-        .hasValueSatisfying(sentence -> assertThat(sentence).contains("naming round a1b2c3d4"));
+        .hasValueSatisfying(sentence ->
+            assertThat(sentence)
+                .contains("review_replies.md", "name round a1b2c3d4 in your report")
+                .doesNotContain("review_replies.md, naming"));
   }
 }

@@ -9,11 +9,12 @@ import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import dev.jagt.orchestrator.task.turn.StatusChange;
 import java.nio.file.Path;
 import java.util.List;
+import lombok.With;
 
-public record TestRelayedRoundTaskBuilder(Path worktree) {
+public record TestRelayedRoundTaskBuilder(Path worktree, @With String key) {
 
   public static TestRelayedRoundTaskBuilder relayedRoundTask(Path worktree) {
-    return new TestRelayedRoundTaskBuilder(worktree);
+    return new TestRelayedRoundTaskBuilder(worktree, "thread t1 note_1\njob unit-tests");
   }
 
   public TaskState build() {
@@ -21,9 +22,7 @@ public record TestRelayedRoundTaskBuilder(Path worktree) {
         .round(rb ->
             rb.trail(
                 RoundTrail.none()
-                    .withRound(
-                        new RoundTrail.Round(
-                            1_000, 2, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")))))
+                    .withRound(new RoundTrail.Round(1_000, 2, "a", RoundKey.stored(key)))))
         .build();
   }
 
@@ -35,9 +34,7 @@ public record TestRelayedRoundTaskBuilder(Path worktree) {
         .round(rb ->
             rb.trail(
                 RoundTrail.none()
-                    .withRound(
-                        new RoundTrail.Round(
-                            1_000, 2, "a", RoundKey.stored("thread t1 note_1\njob unit-tests")))))
+                    .withRound(new RoundTrail.Round(1_000, 2, "a", RoundKey.stored(key)))))
         .build();
   }
 }
