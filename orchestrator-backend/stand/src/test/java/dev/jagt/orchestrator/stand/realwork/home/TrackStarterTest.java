@@ -121,7 +121,8 @@ class TrackStarterTest {
 
     assertThat(yml)
         .contains("    command: \"/home/run/dry-session.sh\"\n")
-        .contains("  roles:\n    master:\n      mode: \"off\"\n")
+        .contains("    master:\n      mode: \"off\"\n      mine:")
+        .containsOnlyOnce("    master:")
         .containsPattern("    code-reviewer:.*\\n      enabled: false")
         .contains("  startupChecks: false\n");
   }

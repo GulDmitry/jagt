@@ -110,7 +110,7 @@ record TrackStarter(RunTrack track, List<ExampleProject> projects, Host host, bo
   private static List<Edit> desktopDry(HomePaths inside) {
     return List.of(
         new Edit("(?m)^    command: claude\\b.*$", "    command: \"" + inside.session() + "\""),
-        new Edit("(?m)^  roles:\\n", "  roles:\n    master:\n      mode: \"off\"\n"),
+        new Edit("(?<=    master:\\n      mode: )act", "\"off\""),
         new Edit("(?m)^  startupChecks: true\\b.*$", "  startupChecks: false"));
   }
 
