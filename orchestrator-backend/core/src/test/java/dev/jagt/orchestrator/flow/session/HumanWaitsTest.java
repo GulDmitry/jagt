@@ -36,6 +36,28 @@ class HumanWaitsTest {
   }
 
   @Test
+  void namesTheIntervalOpenedWhenTheTurnPassesToTheHuman() {
+    TaskState asking =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .standing(sb -> sb.report(AgentReport.QUESTION))
+            .build();
+
+    TaskState noted = HumanWaits.noted(asking, Holder.Fixed.HUMAN, false, 100);
+
+    assertThat(HumanWaits.opened(asking, noted)).contains(new HumanWait(100, 0, Why.QUESTION));
+  }
+
+  @Test
+  void namesNoOpenedIntervalWhileTheSameWaitStillStands() {
+    TaskState waiting =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)
+            .work(wb -> wb.waits(List.of(new HumanWait(100, 0, Why.QUESTION))))
+            .build();
+
+    assertThat(HumanWaits.opened(waiting, waiting)).isEmpty();
+  }
+
+  @Test
   void keepsTheOpenIntervalWhileTheHumanStillHoldsTheTurnForTheSameReason() {
     TaskState asking =
         TaskStateBuilder.of("proj", "/wt", TaskStatus.IN_PROGRESS)

@@ -49,14 +49,25 @@ public class HumanWaitRecorder {
 
   private void note(String id) {
     AtomicReference<Optional<HumanWait>> ended = new AtomicReference<>(Optional.empty());
+    AtomicReference<Optional<HumanWait>> opened = new AtomicReference<>(Optional.empty());
     stateService.reduce(
         id,
         (reducer, task) -> {
           TaskState noted =
               reducer.books().waitsNoted(task, holder(task), rounds.judged(task), clock.millis());
           ended.set(HumanWaits.ended(task, noted));
+          opened.set(HumanWaits.opened(task, noted));
           return noted;
         });
+    opened
+        .get()
+        .ifPresent(wait ->
+            log.atInfo()
+                .setMessage("human wait opened")
+                .addKeyValue("task", id)
+                .addKeyValue("why", wait.why())
+                .addKeyValue("since", wait.since())
+                .log());
     ended
         .get()
         .ifPresent(wait ->

@@ -40,6 +40,15 @@ public final class HumanWaits {
     return task.withWork(w -> w.withWaits(ListTail.last(waits, MAX)));
   }
 
+  /** The interval {@code after} holds open that {@code before} did not. */
+  public static Optional<HumanWait> opened(TaskState before, TaskState after) {
+    return after.work().waits().stream()
+        .filter(HumanWait::open)
+        .filter(
+            wait -> before.work().waits().stream().noneMatch(was -> was.since() == wait.since()))
+        .findFirst();
+  }
+
   /** The interval {@code after} ended that {@code before} still held open. */
   public static Optional<HumanWait> ended(TaskState before, TaskState after) {
     return before.work().waits().stream()
