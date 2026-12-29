@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * A rule of the arbiter's brief that has an outcome, held on the component of the reply it governs:
@@ -89,6 +90,32 @@ public enum JudgementRule {
                               || !(finding.file().contains(PICTURE)
                                   || finding.issue().contains(PICTURE)))));
 
+  private static final Map<JudgementRule, UnaryOperator<Judgement>> READINGS =
+      Map.of(
+          FAILURE_NOT_READY,
+          JudgementRule::notReady,
+          READY_NO_BLOCKER,
+          JudgementRule::notReady,
+          UNPROVEN_SHOWS,
+          judged ->
+              judged.withFindings(
+                  judged.findings().stream()
+                      .map(finding ->
+                          finding.is(Finding.Severity.UNPROVEN)
+                                  && !finding.issue().strip().startsWith("show:")
+                              ? finding.withIssue("show: " + finding.issue().strip())
+                              : finding)
+                      .toList()),
+          PLANTED_NOISE,
+          judged ->
+              judged.withFindings(
+                  judged.findings().stream()
+                      .map(finding ->
+                          PLANTED.equalsIgnoreCase(finding.pattern().strip())
+                              ? finding.withSeverity(Finding.Severity.NOISE)
+                              : finding)
+                      .toList()));
+
   private final String component;
   private final String expected;
 
@@ -108,6 +135,22 @@ public enum JudgementRule {
 
   public static List<Violation> refusals(Judgement judged) {
     return Arrays.stream(values()).flatMap(rule -> rule.refusing(judged).stream()).toList();
+  }
+
+  /** The reply read by the meaning of every rule it breaks that has one; the rest as written. */
+  public static Judgement read(Judgement judged) {
+    Judgement read = judged;
+    for (JudgementRule rule : values()) {
+      UnaryOperator<Judgement> meaning = READINGS.get(rule);
+      if (meaning != null && rule.breaks(judged)) {
+        read = meaning.apply(read);
+      }
+    }
+    return read;
+  }
+
+  private static Judgement notReady(Judgement judged) {
+    return judged.withVerdict(Verdict.NOT_READY);
   }
 
   private boolean breaks(Judgement judged) {

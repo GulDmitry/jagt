@@ -75,11 +75,14 @@ public final class RoundRead {
         : List.of();
   }
 
-  /** The judgement an answer still refused after its retries is: failed, naming the cause. */
+  /**
+   * An answer still refused after its retries is read by its broken rules' meaning, else failed.
+   */
   public static Judgement closed(AssistantCallKind kind, Judgement judged) {
-    List<Violation> unread = violations(kind, judged);
+    Judgement read = kind.heldToReplyRules() ? JudgementRule.read(judged) : judged;
+    List<Violation> unread = violations(kind, read);
     return unread.isEmpty()
-        ? judged
+        ? read
         : Judgement.failed(
             "the review answer was refused: "
                 + String.join("; ", unread.stream().map(Violation::toString).toList()));

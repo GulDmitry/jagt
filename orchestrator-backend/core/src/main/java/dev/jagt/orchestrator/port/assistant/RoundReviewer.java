@@ -86,6 +86,14 @@ public interface RoundReviewer {
       return !is(Severity.UNGUARDED) && !is(Severity.NOISE);
     }
 
+    public Finding withIssue(String read) {
+      return new Finding(file, read, pattern, severity, anchor, kind);
+    }
+
+    public Finding withSeverity(Severity read) {
+      return new Finding(file, issue, pattern, read.id(), anchor, kind);
+    }
+
     public boolean is(Severity expected) {
       return expected.id().equals(severity);
     }
@@ -185,6 +193,14 @@ public interface RoundReviewer {
 
     public Judgement {
       press = press == null ? Press.NONE : press;
+    }
+
+    public Judgement withVerdict(Verdict read) {
+      return new Judgement(failure, read, findings, question, premises, newTask, press);
+    }
+
+    public Judgement withFindings(List<Finding> read) {
+      return new Judgement(failure, verdict, read, question, premises, newTask, press);
     }
 
     public static Judgement failed(String failure) {
