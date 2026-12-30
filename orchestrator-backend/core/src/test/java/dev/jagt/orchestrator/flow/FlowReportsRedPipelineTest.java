@@ -10,10 +10,14 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Conflict;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class FlowReportsRedPipelineTest {
@@ -80,8 +84,14 @@ class FlowReportsRedPipelineTest {
         .isEqualTo(Deployment.Cause.RED_PIPELINE);
   }
 
-  @Test
-  void recordsRedPipelineHoldEndedWithItsLineAndLandsNoStatus() {
+  @ParameterizedTest
+  @CsvSource({
+    "BUDGET,deployed to dev,true",
+    "UNOWNED,'deployed to dev; the conflict ended, so its stop ended',false"
+  })
+  @Tag("scenario:deploy-check/a-later-green-pipeline-while-the-task-is-stopped")
+  void recordsRedPipelineHoldEndedWithItsLineAndLandsNoStatus(
+      TaskStop.Trigger trigger, String line, boolean stillStopped) {
     deploys.deployRedDisproved(
         "ABC-1",
         new Generation(Generation.Kind.DEPLOY_COMMIT, "web@0123456789abcdef"),
@@ -99,10 +109,11 @@ class FlowReportsRedPipelineTest {
             .apply(
                 reducer,
                 TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
-                    .work(wb -> wb.deployment(held))
+                    .work(wb -> wb.deployment(held).stop(new TaskStop(trigger, 5, "stopped")))
                     .build());
     assertThat(recorded.standing().status()).isEqualTo(TaskStatus.DEPLOY_CONFLICT);
-    assertThat(recorded.standing().message()).isEqualTo("deployed to dev");
+    assertThat(recorded.standing().message()).isEqualTo(line);
+    assertThat(recorded.work().stopped()).isEqualTo(stillStopped);
     assertThat(Objects.requireNonNull(recorded.work().deployment()).heldByRedPipeline()).isFalse();
   }
 

@@ -73,6 +73,10 @@ allprojects {
         def coreTests = configurations.create('pitestCoreTests') {
             canBeConsumed = false
             canBeResolved = true
+            // `:core`'s test fixtures depend on its main variant: two variants of one project, so its test variant stands for it.
+            resolutionStrategy.capabilitiesResolution.withCapability('orchestrator-backend:core') { details ->
+                details.select(details.candidates.find { it.variantName == 'pitestTests' })
+            }
         }
         dependencies { pitestCoreTests project(path: ':core', configuration: 'pitestTests') }
         tasks.named('pitest') { additionalClasspath.from(coreTests) }

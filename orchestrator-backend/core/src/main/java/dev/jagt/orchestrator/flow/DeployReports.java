@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.deploy.DeployStep;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -87,9 +88,14 @@ public final class DeployReports {
     if (deployment == null || !deployment.heldByRedPipeline()) {
       return current;
     }
+    TaskState disproved =
+        reducer.deploys().deployStepped(current, new DeployStep.RedDisproved(), clock.millis());
+    TaskState released =
+        reducer.standing().ended(disproved, TaskStop.Trigger.Ends.OWNED, "", clock.millis());
+    boolean stopEnded = disproved.work().stopped() && !released.work().stopped();
     return Reduction.stayed(
-        reducer.deploys().deployStepped(current, new DeployStep.RedDisproved(), clock.millis()),
-        message,
+        released,
+        stopEnded ? message + "; the conflict ended, so its stop ended" : message,
         false,
         clock.millis());
   }

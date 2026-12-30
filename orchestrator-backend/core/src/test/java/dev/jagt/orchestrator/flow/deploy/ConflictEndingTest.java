@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.stop.TaskStop;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -42,9 +43,20 @@ class ConflictEndingTest {
   }
 
   @ParameterizedTest
+  @EnumSource(value = TaskStop.Trigger.class, mode = EnumSource.Mode.EXCLUDE, names = "PAUSE")
+  @Tag("scenario:deploy-check/a-later-green-pipeline-while-the-task-is-stopped")
+  void laterGreenReadsUnderEveryStopButPause(TaskStop.Trigger trigger) {
+    TaskState stopped =
+        TaskStateBuilder.of("proj", "/wt", TaskStatus.DEPLOY_CONFLICT)
+            .work(wb -> wb.stop(new TaskStop(trigger, 5, "evidence")))
+            .build();
+
+    assertThat(ConflictEnding.LATER_GREEN.readsUnder(stopped)).isTrue();
+  }
+
+  @ParameterizedTest
   @CsvSource({
-    "LATER_GREEN,DEPLOY_UNREAD,true",
-    "LATER_GREEN,STALLED,false",
+    "LATER_GREEN,PAUSE,false",
     "REQUEST_CLOSED,STALLED,true",
     "STAGED_FIX,STALLED,true",
     "STAGED_FIX,PAUSE,false"

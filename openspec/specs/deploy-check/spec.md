@@ -10,12 +10,10 @@ A deploy SHALL stand only once the host's pipeline on each target's recorded tip
 every minute through the host's own CLI, not a model, until the deploy is asked about
 ([0109](../../../docs/decisions/0109-a-deploys-outcome-is-the-pipeline-jagt-reads-on-its-commit.md)). A pipeline running, not started, unknown or
 unreadable keeps the deploy open, and the task's line says `waiting on its pipeline`.
-
 #### Scenario: The deploy pipeline is not green yet
 - **WHEN** ABC-42 is `DEPLOYED` and the pipeline on its deploy commit is running, not started or cannot be read
 - **THEN** its session is not asked and the task stays `DEPLOYED`
 - **AND** its line reads `deployed to dev — waiting on its pipeline: proj 01234567: pipeline running`
-
 #### Scenario: The deploy pipeline goes green
 - **WHEN** the pipeline on every deploy commit of ABC-42 reads green
 - **THEN** its session is asked once, and the host is read no more for that deploy
@@ -69,7 +67,6 @@ A pipeline red on the code SHALL be re-run once per commit jagt pushed, kept on 
 ([0133](../../../docs/decisions/0133-a-red-deploy-pipeline-is-rerun-once.md)); the deploy stays open. Red after its re-run, or refused
 one with no second try, the read SHALL only record it; the tick hands the session the deploy worktree: `DEPLOY_CONFLICT`, as any deploy
 conflict ([task-flow](../task-flow/spec.md#requirement-in-act-a-deploy-conflict-is-the-sessions)).
-
 #### Scenario: The deploy pipeline is red on the code
 - **WHEN** a failed job of the pipeline on ABC-42's deploy commit failed its script
 - **THEN** its failed jobs are re-run once and the deploy stays open **AND** a restart in between re-runs nothing again
@@ -171,7 +168,9 @@ revert conflict SHALL never. `DeployHoldings` alone reads them, `DeployVerdict.o
 - **AND** its session is asked to check the change once, as after any green deploy
 - **AND** a later read stands on that green, not on the deploy commit's red, re-running nothing and opening no worktree
 - **AND** the deploy commit's own pipeline, its failed jobs run again by anyone, ends it once it reads green
-
+#### Scenario: A later green pipeline while the task is stopped
+- **WHEN** ABC-42 is `DEPLOY_CONFLICT` on a red pipeline, stopped by any stop but a pause, and a later one on `dev` holding it is green
+- **THEN** the conflict ends and ABC-42 lands `DEPLOYED`, its stall's `UNOWNED` stop ended, the card saying why **AND** a paused task has no read
 #### Scenario: A later green exists before the re-run
 - **WHEN** ABC-42's deploy commit is red, on the code not yet re-run or on infrastructure, and a later pipeline on `dev` holding it is green
 - **THEN** the deploy stands on that green, the red pipeline's jobs are not re-run and no infrastructure retry is counted
