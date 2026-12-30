@@ -6,8 +6,10 @@ import dev.jagt.orchestrator.task.plan.Artifact;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -25,20 +27,18 @@ public class TaskArtifacts {
 
   public List<String> present(String taskId) {
     Path worktree = worktree(taskId);
+    List<String> names = candidates(worktree);
     return Arrays.stream(Artifact.values())
-        .map(Artifact::fileName)
-        .filter(name -> Files.isRegularFile(worktree.resolve(name)))
+        .flatMap(artifact -> names.stream().filter(artifact::matches).sorted())
         .toList();
   }
 
   public String read(String taskId, String name) {
     Path worktree = worktree(taskId);
-    Artifact artifact =
-        Arrays.stream(Artifact.values())
-            .filter(one -> one.fileName().equals(name))
-            .findFirst()
-            .orElseThrow(() -> new UnknownArtifact(name));
-    Path file = worktree.resolve(artifact.fileName());
+    if (Arrays.stream(Artifact.values()).noneMatch(one -> one.matches(name))) {
+      throw new UnknownArtifact(name);
+    }
+    Path file = worktree.resolve(name);
     if (!Files.isRegularFile(file)) {
       throw new ArtifactAbsent(name);
     }
@@ -50,6 +50,19 @@ public class TaskArtifacts {
     } catch (IOException e) {
       throw new ArtifactUnreadable("could not read " + name + ": " + e.getMessage(), e);
     }
+  }
+
+  private static List<String> candidates(Path worktree) {
+    List<String> names = new ArrayList<>();
+    try (Stream<Path> top = Files.list(worktree)) {
+      top.filter(Files::isRegularFile).forEach(file -> names.add(file.getFileName().toString()));
+    } catch (IOException e) {
+      throw new ArtifactUnreadable("could not list " + worktree + ": " + e.getMessage(), e);
+    }
+    if (Files.isRegularFile(worktree.resolve(Artifact.evidenceReport()))) {
+      names.add(Artifact.evidenceReport());
+    }
+    return names;
   }
 
   private Path worktree(String taskId) {

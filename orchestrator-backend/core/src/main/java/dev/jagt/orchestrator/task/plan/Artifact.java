@@ -48,6 +48,8 @@ public enum Artifact {
   /** What the scripted flows recorded while they ran: their report, screenshots and traces. */
   EVIDENCE("acceptance/");
 
+  private static final String EVIDENCE_REPORT = "report.json";
+
   private final String fileName;
 
   public static String partContextFileName(String partId) {
@@ -61,6 +63,33 @@ public enum Artifact {
   /** A name with a wildcard or a folder stands for several paths, not one file. */
   public boolean isPlain() {
     return fileName.indexOf('*') < 0 && !fileName.endsWith("/");
+  }
+
+  /** The one file of the evidence folder a reader opens. */
+  public static String evidenceReport() {
+    return EVIDENCE.fileName + EVIDENCE_REPORT;
+  }
+
+  /**
+   * Whether a worktree path is this document: a wildcard stands for one non-empty run inside a
+   * top-level name, the evidence folder for its report file alone.
+   */
+  public boolean matches(String name) {
+    if (this == EVIDENCE) {
+      return name.equals(evidenceReport());
+    }
+    if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
+      return false;
+    }
+    int star = fileName.indexOf('*');
+    if (star < 0) {
+      return name.equals(fileName);
+    }
+    String head = fileName.substring(0, star);
+    String tail = fileName.substring(star + 1);
+    return name.length() > head.length() + tail.length()
+        && name.startsWith(head)
+        && name.endsWith(tail);
   }
 
   /**
