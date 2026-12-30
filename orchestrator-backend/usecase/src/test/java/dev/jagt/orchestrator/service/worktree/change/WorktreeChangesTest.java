@@ -11,11 +11,13 @@ import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.TestProjectConfigBuilder;
 import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.OwnTips;
 import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
+import dev.jagt.orchestrator.task.deploy.Deployment;
 import dev.jagt.orchestrator.task.repo.ProjectConfig;
 import dev.jagt.orchestrator.task.repo.RepoChange;
 import dev.jagt.orchestrator.task.repo.TaskRepo;
@@ -39,13 +41,14 @@ class WorktreeChangesTest {
     void namesTheUnrecordedBaseBranchTheWorktreeStandsOn() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(stackedBase.unrecordedBase(Path.of("/repo"), Path.of("/wt"), "main", "ABC-42"))
+      when(stackedBase.unrecordedBase(
+              Path.of("/repo"), Path.of("/wt"), "main", "ABC-42", OwnTips.none()))
           .thenReturn(Optional.of("ABC-41"));
 
       Optional<String> base =
           new WorktreeChanges(
                   new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
-              .unrecordedBase("demo", "/wt", "main", "ABC-42");
+              .unrecordedBase("demo", "/wt", "main", "ABC-42", OwnTips.none());
 
       assertThat(base).contains("ABC-41");
     }
@@ -54,15 +57,57 @@ class WorktreeChangesTest {
     void namesNoBaseWhereGitCannotAnswerSoIgnoranceNeverRefusesTheShip() {
       when(configService.project("demo"))
           .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
-      when(stackedBase.unrecordedBase(any(Path.class), any(Path.class), any(), any()))
+      when(stackedBase.unrecordedBase(any(Path.class), any(Path.class), any(), any(), any()))
           .thenThrow(new Processes.CommandFailed("git for-each-ref failed"));
 
       Optional<String> base =
           new WorktreeChanges(
                   new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
-              .unrecordedBase("demo", "/wt", "main", "ABC-42");
+              .unrecordedBase("demo", "/wt", "main", "ABC-42", OwnTips.none());
 
       assertThat(base).isEmpty();
+    }
+  }
+
+  @Nested
+  class OwnTipsReads {
+    @Test
+    void readsTheTipsOfTheMergesDeployLandedForThatProjectAlone() {
+      when(configService.project("demo"))
+          .thenReturn(new ProjectConfig("/repo", "origin/main", "dev", List.of()));
+      TaskState task =
+          TaskStateBuilder.of("demo", "/wt", TaskStatus.DEPLOYED)
+              .work(wb ->
+                  wb.deployment(
+                      Deployment.defaults()
+                          .withTargets(
+                              List.of(
+                                  Deployment.Target.of("demo", "dev").merged("m1"),
+                                  Deployment.Target.of("other", "dev").merged("m2"),
+                                  Deployment.Target.of("demo", "qa")))))
+              .build();
+      when(stackedBase.ownTips(Path.of("/repo"), List.of("m1")))
+          .thenReturn(new OwnTips(List.of("t1")));
+
+      OwnTips tips =
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
+              .ownTips("demo", "/wt", task);
+
+      assertThat(tips.tips()).containsExactly("t1");
+    }
+
+    @Test
+    void readsNoTipsWhereNoDeployLanded() {
+      TaskState task = TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING).build();
+
+      OwnTips tips =
+          new WorktreeChanges(
+                  new WorktreeRepos(configService), treeChanges, branchPosition, stackedBase)
+              .ownTips("demo", "/wt", task);
+
+      assertThat(tips.tips()).isEmpty();
+      verifyNoInteractions(stackedBase);
     }
   }
 

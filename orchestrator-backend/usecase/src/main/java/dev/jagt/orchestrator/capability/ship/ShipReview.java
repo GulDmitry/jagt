@@ -55,7 +55,7 @@ public class ShipReview {
               "ship " + taskId + ": nothing to ship — no repository of this task holds work"));
     }
     return requiredChecksRefusal(taskId, task, carrying)
-        .or(() -> unrecordedBaseRefusal(taskId, carrying));
+        .or(() -> unrecordedBaseRefusal(taskId, task, carrying));
   }
 
   private Optional<Outcome> requiredChecksRefusal(
@@ -80,9 +80,10 @@ public class ShipReview {
                     + " is unverified; nothing is relayed"));
   }
 
-  private Optional<Outcome> unrecordedBaseRefusal(String taskId, List<ShipTarget> carrying) {
+  private Optional<Outcome> unrecordedBaseRefusal(
+      String taskId, TaskState task, List<ShipTarget> carrying) {
     return carrying.stream()
-        .map(target -> unrecordedBase(taskId, target))
+        .map(target -> unrecordedBase(taskId, task, target))
         .flatMap(Optional::stream)
         .findFirst()
         .map(unrecorded ->
@@ -139,9 +140,13 @@ public class ShipReview {
     return read;
   }
 
-  private Optional<String> unrecordedBase(String taskId, ShipTarget target) {
+  private Optional<String> unrecordedBase(String taskId, TaskState task, ShipTarget target) {
     return changes.unrecordedBase(
-        target.project(), target.worktreePath(), target.targetBranch(), taskId);
+        target.project(),
+        target.worktreePath(),
+        target.targetBranch(),
+        taskId,
+        changes.ownTips(target.project(), target.worktreePath(), task));
   }
 
   private List<ShipTarget> targets(TaskState task, ConfigFile config) {

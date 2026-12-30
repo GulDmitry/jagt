@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.service.worktree.change;
 
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.git.BranchPosition;
+import dev.jagt.orchestrator.service.git.OwnTips;
 import dev.jagt.orchestrator.service.git.StackedBase;
 import dev.jagt.orchestrator.service.git.TreeChanges;
 import dev.jagt.orchestrator.task.TaskState;
@@ -92,13 +93,32 @@ public class WorktreeChanges {
    * base. A worktree git cannot answer for has none: ignorance never refuses a ship.
    */
   public Optional<String> unrecordedBase(
-      String project, String worktreePath, String targetBranch, String ownBranch) {
+      String project, String worktreePath, String targetBranch, String ownBranch, OwnTips ownTips) {
     return readOr(
         worktreePath,
         () ->
             stackedBase.unrecordedBase(
-                repos.projectPath(project), Path.of(worktreePath), targetBranch, ownBranch),
+                repos.projectPath(project),
+                Path.of(worktreePath),
+                targetBranch,
+                ownBranch,
+                ownTips),
         Optional.empty());
+  }
+
+  /** The task commits jagt's deploy merged into a deploy branch of this project; none if unread. */
+  public OwnTips ownTips(String project, String worktreePath, TaskState task) {
+    List<String> merges =
+        task.work().deploymentOrNone().targets().stream()
+            .filter(target -> target.project().equals(project) && target.landed())
+            .map(target -> Objects.requireNonNull(target.landing().merge()))
+            .toList();
+    return merges.isEmpty()
+        ? OwnTips.none()
+        : readOr(
+            worktreePath,
+            () -> stackedBase.ownTips(repos.projectPath(project), merges),
+            OwnTips.none());
   }
 
   private <T> T readOr(String worktreePath, Supplier<T> read, T unread) {

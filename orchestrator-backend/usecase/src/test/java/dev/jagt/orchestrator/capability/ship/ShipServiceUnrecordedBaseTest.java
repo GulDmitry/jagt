@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.capability.ship;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,7 +38,7 @@ class ShipServiceUnrecordedBaseTest {
             TaskStateBuilder.of("demo", "/wt", TaskStatus.REVIEW_PENDING)
                 .ticket(tb -> tb.title("t"))
                 .build());
-    when(world.changes().unrecordedBase("demo", "/wt", "main", "ABC-42"))
+    when(world.changes().unrecordedBase(eq("demo"), eq("/wt"), eq("main"), eq("ABC-42"), any()))
         .thenReturn(Optional.of("ABC-41"));
 
     Outcome outcome = world.ships().ship("ABC-42");
@@ -62,7 +63,8 @@ class ShipServiceUnrecordedBaseTest {
 
     assertThat(outcome.kind()).isEqualTo(Outcome.Kind.RELAYED);
     assertThat(world.tasks().instructionShipped()).contains("merges into ABC-41");
-    verify(world.changes()).unrecordedBase("demo", "/wt", "ABC-41", "ABC-42");
+    verify(world.changes())
+        .unrecordedBase(eq("demo"), eq("/wt"), eq("ABC-41"), eq("ABC-42"), any());
   }
 
   @Test
