@@ -7,6 +7,7 @@ import static dev.jagt.orchestrator.job.checker.TestAnswerBuilder.answer;
 import static dev.jagt.orchestrator.job.checker.TestTaskReducerBuilder.taskReducer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -22,6 +23,7 @@ import dev.jagt.orchestrator.task.acceptance.AcceptanceEnding;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,7 +43,7 @@ class CheckerCheckJobTest {
 
     world.run(askedDeploy().build());
 
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -50,7 +52,7 @@ class CheckerCheckJobTest {
 
     world.run(askedDeploy().withAskedDigest(null).build());
 
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -61,12 +63,12 @@ class CheckerCheckJobTest {
 
     world.run(askedDeploy().build());
 
-    verify(world.reader(), times(1)).check(any(), any(), any(), any());
+    verify(world.reader(), times(1)).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
   void faultsWithTheCauseTheWorkspaceRequestCouldNotBeMadeWith() {
-    when(world.reader().check(any(), any(), any(), any()))
+    when(world.reader().check(any(), any(), any(), any(), anyInt()))
         .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), "host down"));
     acceptanceEnvironment().build(world.root());
 
@@ -78,7 +80,7 @@ class CheckerCheckJobTest {
   @Test
   void sendsRowNotMetBackToTheSession() {
     var notMet = acceptanceVerdict().notMet("list is sorted", "GET /list unsorted").build();
-    when(world.reader().check(any(), any(), any(), any()))
+    when(world.reader().check(any(), any(), any(), any(), anyInt()))
         .thenReturn(new CheckedVerdict(answer().of(notMet), ""));
     acceptanceEnvironment().build(world.root());
     TaskState task = askedDeploy().build();
@@ -86,6 +88,16 @@ class CheckerCheckJobTest {
     world.run(task);
 
     verify(world.outcomes()).apply(eq("ABC-42"), eq(task), eq(notMet));
+  }
+
+  @Test
+  void asksTheReadForOneRowPerCriterionTheTicketLists() {
+    world.ticketText(Optional.of("## Acceptance criteria\n- it greets\n- it leaves\n"));
+    acceptanceEnvironment().build(world.root());
+
+    world.run(askedDeploy().build());
+
+    verify(world.reader()).check(any(), any(), any(), any(), eq(2));
   }
 
   @Test
@@ -116,6 +128,7 @@ class CheckerCheckJobTest {
             eq("digest"),
             argThat(run ->
                 run.prompt().contains("The same check on the same sha")
-                    && "proj@0123456789abcdef".equals(run.sha())));
+                    && "proj@0123456789abcdef".equals(run.sha())),
+            anyInt());
   }
 }

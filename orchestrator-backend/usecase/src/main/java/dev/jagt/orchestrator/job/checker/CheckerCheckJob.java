@@ -91,7 +91,12 @@ public class CheckerCheckJob implements TaskJob {
             ? steps.againStep()
             : steps.checkStep();
     CheckedVerdict checked =
-        reads.check(taskId, step, digest, prompts.accept(taskId, worktree, sha, acceptance, step));
+        reads.check(
+            taskId,
+            step,
+            digest,
+            prompts.accept(taskId, worktree, sha, acceptance, step),
+            prompts.criteriaOf(taskId));
     Answer<AcceptanceVerdict> answer = checked.answer();
     AcceptanceVerdict verdict =
         answer.facts().orElse(AcceptanceVerdict.failed(sha, answer.failure()));

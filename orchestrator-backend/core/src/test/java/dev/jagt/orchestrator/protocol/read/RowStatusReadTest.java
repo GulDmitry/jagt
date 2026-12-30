@@ -27,14 +27,14 @@ class RowStatusReadTest {
 
   @Test
   void namesTheRowWhoseStatusIsOutsideTheVocabulary() {
-    assertThat(RowStatusRead.violations(unread))
+    assertThat(RowStatusRead.violations(unread, 0))
         .singleElement()
         .satisfies(violation -> assertThat(violation.field()).contains("it greets"));
   }
 
   @Test
   void closesUnreadVerdictAsFailedNamingTheCause() {
-    AcceptanceVerdict closed = RowStatusRead.closed(unread);
+    AcceptanceVerdict closed = RowStatusRead.closed(unread, 0);
 
     assertThat(closed.failure()).contains("it greets");
     assertThat(closed.rows()).isEmpty();
@@ -51,6 +51,6 @@ class RowStatusReadTest {
             "",
             AcceptanceVerdict.Flows.none());
 
-    assertThat(RowStatusRead.closed(met)).isSameAs(met);
+    assertThat(RowStatusRead.closed(met, 0)).isSameAs(met);
   }
 }

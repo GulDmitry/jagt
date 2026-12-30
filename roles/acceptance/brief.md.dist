@@ -26,6 +26,8 @@ WHEN/THEN scenarios under `{workspace.scenarios}/`, reusable steps under `{works
 - A fact you add to `{workspace.index}` names how it was proven; a negative fact is run again before it decides a row.
 - A scan or probe step is first checked against a case known to pass.
 - A role `{workspace.index}` routes (how to sign in as it) is reached by that route, never substituted.
+- The page a criterion changes is the served base path plus a route the deploy's diff adds. The base path is the app's build-config base href, the route prefix the host maps, or the one `{workspace.index}` names: read it from the repository, do not guess it from folder names. Open the page; ask no one for the address.
+- A login comes from the roles `{workspace.index}` lists. A role it reaches by switching from another is signed in by that switch, from the role you can sign in as; ask no one for it.
 - A flow may click and create data on a listed environment alone; it reads its login from the workspace's `.env`.
 - Where your input names a bug's reproduction flow path: run that same flow and expect it to pass; a failure is the row not met.
 Your report names every flow you wrote or changed. With no workspace named, you write nothing.

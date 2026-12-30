@@ -82,7 +82,7 @@ class CheckerJobsTest {
     var auditKit = kits.getFirst();
     CheckerReads reads = readers.reads(auditKit);
     CheckerOutcomes outcomes = acts.outcomes(auditKit);
-    when(reads.check(any(), any(), any(), any()))
+    when(reads.check(any(), any(), any(), any(), eq(0)))
         .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), ""));
     when(outcomes.apply(any(), any(), any())).thenReturn(AcceptanceEnding.PASSED);
     TaskJob audit =
@@ -96,7 +96,7 @@ class CheckerJobsTest {
 
     audit.run("ABC-42", askedDeploy().build());
 
-    verify(reads).check(eq("ABC-42"), eq("audit"), eq("digest"), any());
+    verify(reads).check(eq("ABC-42"), eq("audit"), eq("digest"), any(), eq(0));
     verify(outcomes).apply(eq("ABC-42"), any(), any());
   }
 }

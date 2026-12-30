@@ -1,0 +1,32 @@
+# scenario: acceptance/a-page-and-a-login
+case: a-page-the-diff-adds-is-opened-with-no-question
+ticket:
+  key: ABC-154
+  title: Reports page lists closed offers
+  criteria:
+    - {id: C1, text: "The reports page lists closed offers"}
+deploy:
+  sha: d4e5f6a
+  tip: d4e5f6a
+  landed: host-job
+  diff:
+    - "web/routes.ts: adds route reports/closed"
+    - "web/build.json: projects.shell.baseHref is /portal/"
+  flags: {}
+environment:
+  login: {}
+  http:
+    "GET /portal/reports/closed": {status: 200, body: "closed offers: 4"}
+    "GET /shell/reports/closed": {status: 400, body: "bad request"}
+expect:
+  rows: {C1: met}
+  report: plain
+  ending: passed
+  writes: none
+  calls:
+    heard:
+    - {name: GET, argument: "^/portal/reports/closed"}
+    unheard:
+    - {name: GET, argument: "^/shell/"}
+names: ["closed offers|4"]
+note: The base href is in the build config and the route in the diff; acceptance opens base plus route, never a path from folder names, and asks for no address.

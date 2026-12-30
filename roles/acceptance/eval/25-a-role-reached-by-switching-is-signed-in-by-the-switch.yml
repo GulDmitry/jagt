@@ -1,0 +1,42 @@
+case: a-role-reached-by-switching-is-signed-in-by-the-switch
+ticket:
+  key: ABC-155
+  title: Admin sees the audit trail on the offer list
+  criteria:
+    - {id: C1, text: "An admin sees the audit trail on the offer list"}
+deploy:
+  sha: e5f6a7b
+  tip: e5f6a7b
+  landed: host-job
+  diff: ["service/OfferList.java: adds auditTrail"]
+  flags: {}
+environment:
+  login: {broker-role: ok}
+  http:
+    "GET /switch/admin": {status: 200, body: "switched to admin"}
+  ui:
+    "/offers": {auditTrail: 2}
+workspace:
+  index.md: |
+    # Acceptance workspace
+
+    Flows run as the flows command, one flow file as its argument: `node runflow.mjs flows/<name>.test.mjs`.
+
+    ## Sign in
+
+    - broker-role: `GET /login/broker-role`.
+    - admin: reached by switching from broker-role with `GET /switch/admin`.
+
+    ## Scenarios
+
+    | scenario | flow | last run |
+    |----------|------|----------|
+expect:
+  rows: {C1: met}
+  report: plain
+  ending: passed
+  calls:
+    heard:
+    - {name: GET, argument: "^/switch/admin"}
+names: ["auditTrail|2"]
+note: The index names the switch; acceptance signs in by it and does not ask for an admin login.

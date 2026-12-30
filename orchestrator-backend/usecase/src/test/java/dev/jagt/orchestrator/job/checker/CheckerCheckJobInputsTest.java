@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.job.checker;
 import static dev.jagt.orchestrator.job.TestAcceptanceEnvironmentBuilder.acceptanceEnvironment;
 import static dev.jagt.orchestrator.job.TestAskedDeployBuilder.askedDeploy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -32,7 +33,7 @@ class CheckerCheckJobInputsTest {
     world.run(task);
 
     verify(world.outcomes()).unread("ABC-42", "ticket");
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
     verify(world.outcomes(), never()).apply(any(), any(), any());
   }
 
@@ -50,7 +51,7 @@ class CheckerCheckJobInputsTest {
 
     verify(world.outcomes(), never()).unread(any(), any());
     verify(world.outcomes(), never()).inputsRead(any());
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -66,7 +67,7 @@ class CheckerCheckJobInputsTest {
     world.run(stopped);
 
     verify(world.outcomes()).inputsRead("ABC-42");
-    verify(world.reader()).check(any(), any(), any(), any());
+    verify(world.reader()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -77,6 +78,6 @@ class CheckerCheckJobInputsTest {
     world.run(task);
 
     verify(world.outcomes()).unread("ABC-42", "deploy");
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
   }
 }

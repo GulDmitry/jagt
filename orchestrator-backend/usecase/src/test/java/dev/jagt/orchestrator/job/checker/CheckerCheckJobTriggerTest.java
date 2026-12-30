@@ -4,6 +4,7 @@ import static dev.jagt.orchestrator.job.TestAcceptanceEnvironmentBuilder.accepta
 import static dev.jagt.orchestrator.job.TestAcceptanceRoleBuilder.acceptanceRole;
 import static dev.jagt.orchestrator.job.TestAskedDeployBuilder.askedDeploy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -28,7 +29,7 @@ class CheckerCheckJobTriggerTest {
 
     world.run(role, askedDeploy().build());
 
-    verify(world.reader()).check(any(), any(), any(), any());
+    verify(world.reader()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -37,7 +38,7 @@ class CheckerCheckJobTriggerTest {
 
     world.run(role, askedDeploy().build());
 
-    verify(world.reader(), never()).check(any(), any(), any(), any());
+    verify(world.reader(), never()).check(any(), any(), any(), any(), anyInt());
   }
 
   @Test
@@ -47,6 +48,6 @@ class CheckerCheckJobTriggerTest {
 
     world.run(role, askedDeploy().withStatus(TaskStatus.DONE).build());
 
-    verify(world.reader()).check(any(), any(), any(), any());
+    verify(world.reader()).check(any(), any(), any(), any(), anyInt());
   }
 }

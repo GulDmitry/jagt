@@ -5,6 +5,7 @@ import static dev.jagt.orchestrator.job.checker.TestAnswerBuilder.answer;
 import static dev.jagt.orchestrator.job.checker.TestCheckerCheckJobBuilder.checkerCheckJob;
 import static dev.jagt.orchestrator.service.TestOrchestratorPathsBuilder.orchestratorPaths;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,7 +32,7 @@ public final class CheckerCheckWorldModel {
     root = folder;
     paths = orchestratorPaths().withRoot(root).build();
     when(config.load()).thenReturn(checkerCheckJob().config());
-    when(reader.check(any(), any(), any(), any()))
+    when(reader.check(any(), any(), any(), any(), anyInt()))
         .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), ""));
   }
 

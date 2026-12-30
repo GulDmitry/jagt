@@ -24,7 +24,8 @@ public class CheckerReads {
   private final CheckerFlows flows;
   private final CheckerWorkspace workspace;
 
-  public CheckedVerdict check(String taskId, String step, String digest, CheckerReader.Run run) {
+  public CheckedVerdict check(
+      String taskId, String step, String digest, CheckerReader.Run run, int criteria) {
     turns.opened(taskId, step, digest, TaskStatus.DEPLOYED);
     try {
       Answer<AcceptanceVerdict> answer =
@@ -33,8 +34,8 @@ public class CheckerReads {
                   run.role(),
                   Answer.unavailable(),
                   corrections -> reader.read(run.correcting(corrections)),
-                  RowStatusRead::violations)
-              .map(RowStatusRead::closed)
+                  verdict -> RowStatusRead.violations(verdict, criteria))
+              .map(verdict -> RowStatusRead.closed(verdict, criteria))
               .map(verdict -> flows.run(verdict, run.worktree(), verdict.flows()));
       return new CheckedVerdict(
           answer, answer.facts().isPresent() ? workspace.offer(taskId).orElse("") : "");

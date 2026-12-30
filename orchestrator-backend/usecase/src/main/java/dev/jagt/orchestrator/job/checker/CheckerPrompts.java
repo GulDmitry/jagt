@@ -7,6 +7,7 @@ import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.service.reach.CheckerReach;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.acceptance.TicketCriteria;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -44,6 +45,11 @@ public class CheckerPrompts {
     }
     tickets.read(taskId, url, now);
     return tickets.of(taskId).isPresent() ? Optional.empty() : Optional.of("ticket");
+  }
+
+  /** How many criteria the kept ticket text lists; zero where none is kept or none countable. */
+  public int criteriaOf(String taskId) {
+    return tickets.of(taskId).map(TicketCriteria::count).orElse(0);
   }
 
   public CheckerReader.Run accept(
