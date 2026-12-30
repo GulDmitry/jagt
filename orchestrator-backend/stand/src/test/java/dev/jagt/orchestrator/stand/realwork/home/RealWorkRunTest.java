@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -51,7 +52,9 @@ class RealWorkRunTest {
     RealWorkCase work =
         realWorkCase()
             .withArrives(new Arrival(List.of(), "", ""))
-            .withExpects(new Expectation("nothing opens", "", "the board is empty"))
+            .withExpects(
+                new Expectation(
+                    "nothing opens", "", "the board is empty", "no task on the board", ""))
             .build();
 
     Path record = dir.resolve("out/record.md");
@@ -69,6 +72,55 @@ class RealWorkRunTest {
     verify(board, never()).press(anyString(), anyString());
     verify(server).passed();
     verify(server).close();
+  }
+
+  @Test
+  @Tag("scenario:stand-engines/a-dry-case-misses-its-end-line")
+  void dryRunThatMissesItsEndLineWritesTheRecordThenFailsNamingTheCaseAndKeepsItsHome()
+      throws Exception {
+    when(board.state()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": {}}"));
+    RealWorkCase work =
+        realWorkCase()
+            .withArrives(new Arrival(List.of(), "", ""))
+            .withExpects(new Expectation("m", "", "e", "REVIEWED", ""))
+            .build();
+    RealWorkRun run =
+        realWorkRun(work, clock)
+            .withTrack(RunTrack.SERVER)
+            .withDry(true)
+            .build(server, pauses::add);
+    Path record = dir.resolve("out/record.md");
+
+    assertThatThrownBy(() -> run.writeTo(record))
+        .isInstanceOf(StandFailure.class)
+        .hasMessage("Z1 missed its dry end line 'REVIEWED'; observed status: none");
+
+    assertThat(Files.readString(record)).contains("no task on the board");
+    verify(server, never()).passed();
+  }
+
+  @Test
+  @Tag("scenario:stand-engines/an-expected-red-case-misses")
+  void dryRunOfExpectedRedCaseRecordsItsMissAndPasses() throws Exception {
+    when(board.state()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": {}}"));
+    RealWorkCase work =
+        realWorkCase()
+            .withArrives(new Arrival(List.of(), "", ""))
+            .withExpects(new Expectation("m", "", "e", "REVIEWED", "ABC-42"))
+            .build();
+    Path record = dir.resolve("out/record.md");
+
+    realWorkRun(work, clock)
+        .withTrack(RunTrack.SERVER)
+        .withDry(true)
+        .build(server, pauses::add)
+        .writeTo(record);
+
+    assertThat(Files.readString(record))
+        .contains(
+            "- expected-red Z1 missed its dry end line 'REVIEWED' (closed by ABC-42);"
+                + " observed status: none");
+    verify(server).passed();
   }
 
   @Test

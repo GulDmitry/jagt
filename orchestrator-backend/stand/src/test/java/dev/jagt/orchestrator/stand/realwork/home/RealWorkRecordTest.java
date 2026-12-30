@@ -23,7 +23,7 @@ class RealWorkRecordTest {
             Track.BOTH,
             List.of(),
             new Arrival(List.of("ABC-42 — Members"), "", ""),
-            new Expectation("one question", "drop it", "NEEDS INPUT"),
+            new Expectation("one question", "drop it", "NEEDS INPUT", "", ""),
             Host.COMMAND,
             List.of());
 
@@ -54,7 +54,7 @@ class RealWorkRecordTest {
             Track.BOTH,
             List.of(),
             new Arrival(List.of("ABC-42 — Members"), "", ""),
-            new Expectation("fixes it", "", "DEPLOYED"),
+            new Expectation("fixes it", "", "DEPLOYED", "", ""),
             Host.COMMAND,
             List.of());
 

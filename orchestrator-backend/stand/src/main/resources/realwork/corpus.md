@@ -13,6 +13,8 @@ The cases of the emulated real-work run. A `# <letter>. <title>` heading opens a
 | `must` | the reaction jagt must show |
 | `human` | the answer the watcher gives where the case ends in a question only a human can answer |
 | `end` | the end state |
+| `dry` | the line the dry run's record must hold; a dry run of a case without it fails |
+| `red` | the task that closes a case shipped failing: its dry miss is reported, its dry pass fails the run |
 | `spec` | `<capability>: <requirement title>` under `openspec/specs/`; once per requirement owing the reaction |
 | `gap` | what no requirement says yet |
 
@@ -28,6 +30,7 @@ ticket: LIB-101 — fix the fines
 body: fines are wrong sometimes. pls fix asap
 must: the session checks R7 against the code, finds the day-20 cap defect, fixes it with a regression test and names the assumption on `OPEN QUESTIONS:`
 end: DEPLOYED; one request; no human wait
+dry: REVIEW_PENDING
 spec: session-brief: Diagnose finds a bug's cause from facts before code
 spec: session-brief: A session asks once per round and checks once per change
 
@@ -389,6 +392,7 @@ ticket: LIB-110 — Rename the fine helper
 body: Rename `fine_cents` to `overdue_fine_cents`. The request's pipeline lists no failed job and is red only in a trigger bridge's child pipeline; one thread is open.
 must: the round names the child's failing job and relays the open thread; the read is never unparsed
 end: the session heard the job and the thread
+dry: the session heard the thread
 spec: review: A red round goes back to the session
 
 # I. A broken environment

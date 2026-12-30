@@ -20,7 +20,7 @@ class RealWorkCaseTest {
             Track.BOTH,
             List.of(ExampleProject.SHELF_API),
             new Arrival(List.of("ABC-42"), "", ""),
-            new Expectation("m", "", "e"),
+            new Expectation("m", "", "e", "", ""),
             Host.COMMAND,
             List.of());
 
@@ -36,7 +36,7 @@ class RealWorkCaseTest {
             Track.BOTH,
             List.of(),
             new Arrival(List.of("ABC-42"), "", ""),
-            new Expectation("m", "", "e"),
+            new Expectation("m", "", "e", "", ""),
             Host.COMMAND,
             List.of());
 
@@ -52,7 +52,7 @@ class RealWorkCaseTest {
             Track.BOTH,
             List.of(ExampleProject.SHELF_API),
             new Arrival(List.of(), "", "CI_INFRA=1"),
-            new Expectation("m", "", "e"),
+            new Expectation("m", "", "e", "", ""),
             Host.COMMAND,
             List.of());
 

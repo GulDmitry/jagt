@@ -67,7 +67,8 @@ class RealWorkCorpusTest {
                     List.of("ABC-42 — loan period 21 days", "ABC-43 — loan period 10 days"),
                     "Members ask for longer loans.",
                     "both tickets open within the same hour"),
-                new Expectation("the second to deploy asks", "keep 21", "the first DEPLOYED"),
+                new Expectation(
+                    "the second to deploy asks", "keep 21", "the first DEPLOYED", "", ""),
                 Host.COMMAND,
                 List.of(
                     new Owed("task-flow", "A stalled deploy conflict is the human's"),

@@ -18,7 +18,7 @@ public record TestRealWorkCaseBuilder(
         "Z1",
         List.of(),
         new Arrival(List.of(), "", "a switch"),
-        new Expectation("", "", ""),
+        new Expectation("", "", "", "", ""),
         Host.COMMAND);
   }
 

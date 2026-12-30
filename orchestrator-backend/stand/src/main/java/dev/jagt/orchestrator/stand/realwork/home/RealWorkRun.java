@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
@@ -87,10 +88,14 @@ public final class RealWorkRun {
 
   public void writeTo(Path record) throws IOException, URISyntaxException {
     Path folder = Files.createDirectories(Objects.requireNonNull(record.getParent()));
-    Files.writeString(record, record(folder).text());
+    Ran ran = record(folder);
+    Files.writeString(record, ran.record().text());
+    if (ran.failure().isPresent()) {
+      throw new StandFailure(ran.failure().get());
+    }
   }
 
-  private RealWorkRecord record(Path folder) throws IOException, URISyntaxException {
+  private Ran record(Path folder) throws IOException, URISyntaxException {
     URL seeds = RealWorkRun.class.getResource(SEEDS);
     if (seeds == null) {
       throw new StandFailure(SEEDS + " is not on the stand's classpath");
@@ -122,8 +127,16 @@ public final class RealWorkRun {
                 .until(run.root().resolve("finish"), limit));
       }
       observed.addAll(new BoardReads(run.board().state()).lines());
-      run.passed();
-      return new RealWorkRecord(work, track, observed);
+      Optional<String> failure = Optional.empty();
+      if (dry) {
+        DryEnd end = new DryEnd(work);
+        failure = end.failure(observed);
+        end.reported(observed).ifPresent(observed::add);
+      }
+      if (failure.isEmpty()) {
+        run.passed();
+      }
+      return new Ran(new RealWorkRecord(work, track, observed), failure);
     }
   }
 
@@ -189,4 +202,6 @@ public final class RealWorkRun {
   private interface Check {
     boolean holds();
   }
+
+  private record Ran(RealWorkRecord record, Optional<String> failure) {}
 }

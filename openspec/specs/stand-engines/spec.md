@@ -108,3 +108,21 @@ A mutant of the code under test can turn a refused call into a real one.
 #### Scenario: A setup script calls a tool the image lacks
 - **WHEN** a setup script of the real-work corpus names an interpreter or command no base recipe installs
 - **THEN** `ExampleProjectToolsTest` fails naming the project and the tool
+
+### Requirement: The dry real-work run asserts each case's end line
+`:stand:realWorkRun -Pdry` SHALL fail when the case's record does not hold the case's `dry` line, naming the case and its observed status.
+A case without a `dry` line SHALL fail the dry run.
+A case marked `red` with the task that closes it SHALL be reported and not failed when it misses.
+When it passes, the run SHALL fail naming the mark to remove.
+
+#### Scenario: A dry case misses its end line
+- **WHEN** a dry case's record holds no line with its `dry` text
+- **THEN** `realWorkRun` exits non-zero naming the case and its observed status
+
+#### Scenario: An expected-red case misses
+- **WHEN** a case marked `red` misses its `dry` line
+- **THEN** the record reports it as expected-red naming the task, and the run passes
+
+#### Scenario: An expected-red case passes
+- **WHEN** a case marked `red` holds its `dry` line
+- **THEN** `realWorkRun` exits non-zero naming the case and telling to remove the mark

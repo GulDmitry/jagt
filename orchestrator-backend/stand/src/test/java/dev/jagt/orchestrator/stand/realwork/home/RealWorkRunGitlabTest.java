@@ -13,6 +13,7 @@ import dev.jagt.orchestrator.stand.ServerRun;
 import dev.jagt.orchestrator.stand.StandBoard;
 import dev.jagt.orchestrator.stand.StandFailure;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase;
+import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Expectation;
 import dev.jagt.orchestrator.stand.realwork.RealWorkCase.Host;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Files;
@@ -47,7 +48,11 @@ class RealWorkRunGitlabTest {
   void dryGitlabRunRecordsWhatTheSessionHeardOfTheChildJobAndTheOpenThread() throws Exception {
     Files.writeString(
         dir.resolve("heard.log"), "Checks: child-unit-tests failed\nrename the helper\n");
-    RealWorkCase work = realWorkCase().withHost(Host.GITLAB).build();
+    RealWorkCase work =
+        realWorkCase()
+            .withHost(Host.GITLAB)
+            .withExpects(new Expectation("m", "", "e", "the session heard the thread", ""))
+            .build();
     Path record = dir.resolve("out/record.md");
 
     realWorkRun(work, clock)

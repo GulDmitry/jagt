@@ -26,6 +26,8 @@ final class CaseSection {
           "must",
           "human",
           "end",
+          "dry",
+          "red",
           "spec",
           "gap");
   private static final String NO_PROJECT = "none";
@@ -56,7 +58,9 @@ final class CaseSection {
     if (arrives.tickets().isEmpty() && arrives.event().isEmpty()) {
       throw fault("arrives as neither a ticket nor an event");
     }
-    Expectation expects = new Expectation(required("must"), first("human"), required("end"));
+    Expectation expects =
+        new Expectation(
+            required("must"), first("human"), required("end"), first("dry"), first("red"));
     return new RealWorkCase(id, family, track(), projects(), arrives, expects, host(), owed());
   }
 

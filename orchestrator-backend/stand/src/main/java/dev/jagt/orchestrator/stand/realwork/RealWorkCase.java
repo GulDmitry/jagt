@@ -34,6 +34,10 @@ public record RealWorkCase(
   /** The body is the first ticket's. */
   public record Arrival(List<String> tickets, String body, String event) {}
 
-  /** The human's answer is blank where the case ends in no question for a human. */
-  public record Expectation(String must, String human, String end) {}
+  /**
+   * The human's answer is blank where the case ends in no question for a human. {@code dry} is the
+   * line the dry run's record must hold; {@code red} names the task that closes a case shipped
+   * failing, blank for a case that must pass.
+   */
+  public record Expectation(String must, String human, String end, String dry, String red) {}
 }
