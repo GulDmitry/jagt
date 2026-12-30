@@ -111,9 +111,7 @@ public final class RealWorkRun {
       run.board().run("intake");
       if (dry) {
         if (work.opensTask()) {
-          await(() -> statuses(run).containsValue(PLANNED), OPENING, "no task reached " + PLANNED);
-          statuses(run).keySet().forEach(task -> run.board().press(task, "approve-plan"));
-          await(() -> statuses(run).containsValue(READY), OPENING, "no task reached " + READY);
+          open(run);
         }
         if (work.host() == Host.GITLAB) {
           observed.addAll(relayed(run));
@@ -137,6 +135,18 @@ public final class RealWorkRun {
         run.passed();
       }
       return new Ran(new RealWorkRecord(work, track, observed), failure);
+    }
+  }
+
+  private void open(ServerRun run) {
+    try {
+      await(() -> statuses(run).containsValue(PLANNED), OPENING, "no task reached " + PLANNED);
+      statuses(run).keySet().forEach(task -> run.board().press(task, "approve-plan"));
+      await(() -> statuses(run).containsValue(READY), OPENING, "no task reached " + READY);
+    } catch (StandFailure failure) {
+      if (work.expects().red().isEmpty()) {
+        throw failure;
+      }
     }
   }
 

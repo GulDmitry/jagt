@@ -124,6 +124,28 @@ class RealWorkRunTest {
   }
 
   @Test
+  @Tag("scenario:stand-engines/an-expected-red-case-never-opens-its-task")
+  void dryRunOfExpectedRedCaseWhoseTaskNeverOpensGoesOnToProveTheProjects() throws Exception {
+    when(board.state()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": {}}"));
+    RealWorkCase work =
+        realWorkCase()
+            .withProjects(List.of(ExampleProject.SHELF_CLIENT))
+            .withArrives(new Arrival(List.of("ABC-42 — fix the fines"), "", ""))
+            .withExpects(new Expectation("m", "", "e", "REVIEW_PENDING", "ABC-43"))
+            .build();
+    RealWorkRun run =
+        realWorkRun(work, clock)
+            .withTrack(RunTrack.SERVER)
+            .withDry(true)
+            .build(server, clock::advance);
+
+    assertThatThrownBy(() -> run.writeTo(dir.resolve("record.md")))
+        .isInstanceOf(StandFailure.class)
+        .hasMessageContaining("shelf-client")
+        .hasMessageNotContaining("no task reached");
+  }
+
+  @Test
   void liveRunEndsOnceTheFinishFileAppearsInItsHomeAndRecordsTheBoard() throws Exception {
     Files.writeString(dir.resolve("finish"), "");
     when(board.state()).thenReturn(JsonMapper.builder().build().readTree("{\"tasks\": {}}"));

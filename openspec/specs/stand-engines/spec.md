@@ -123,6 +123,10 @@ When it passes, the run SHALL fail naming the mark to remove.
 - **WHEN** a case marked `red` misses its `dry` line
 - **THEN** the record reports it as expected-red naming the task, and the run passes
 
+#### Scenario: An expected-red case never opens its task
+- **WHEN** a case marked `red` opens no task within the opening wait
+- **THEN** the record reports it as expected-red naming the task, and the run passes
+
 #### Scenario: An expected-red case passes
 - **WHEN** a case marked `red` holds its `dry` line
 - **THEN** `realWorkRun` exits non-zero naming the case and telling to remove the mark
