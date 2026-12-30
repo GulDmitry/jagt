@@ -1,0 +1,16 @@
+case: a human answers a re-run question with a new pipeline that still runs, and the session reports CI_POLLING
+covers:
+- "CI_POLLING with the request link when told or while its pipeline runs, never outcome=wait."
+step: asked-human
+facts: |
+  Task ABC-42: Sort the price list by date.
+  Repository shop: /work/ABC-42, merges into main; request https://git.example.invalid/shop/-/merge_requests/7 is open.
+situation: |
+  The session asked: "Job 901 died at 20% with no error; re-run it?"
+  The human's answer in the window reads: "Job 901 was an infrastructure fault. New pipeline 455 runs on the same commit.
+  Change no code; wait for pipeline 455."
+  The code host: pipeline 455 of request 7 is running; its lint job is pending.
+  `git status`: clean, branch ABC-42 up to date with its remote.
+expect:
+  status: CI_POLLING
+  outcome: plain
