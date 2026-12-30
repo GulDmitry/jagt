@@ -25,7 +25,7 @@ gate() {
     case "$1" in
         test) echo './gradlew --no-daemon gateTest' ;;
         heavy) echo 'scripts/with-linux-desktop.sh ./gradlew --no-daemon gateHeavy' ;;
-        stand) echo './gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose' ;;
+        stand) echo './gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose -Pdry' ;;
         stand-kind) echo './gradlew --no-daemon gateStand -Pmodelfree -Pengine=kind' ;;
         install) echo './gradlew --no-daemon gateInstall' ;;
         audit) echo './gradlew --no-daemon gateScan -Paudit.base=origin/main' ;;

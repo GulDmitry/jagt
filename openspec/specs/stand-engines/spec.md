@@ -114,6 +114,7 @@ A mutant of the code under test can turn a refused call into a real one.
 A case without a `dry` line SHALL fail the dry run.
 A case marked `red` with the task that closes it SHALL be reported and not failed when it misses.
 When it passes, the run SHALL fail naming the mark to remove.
+The stand CI job on compose SHALL run it through `gateStand -Pdry`.
 
 #### Scenario: A dry case misses its end line
 - **WHEN** a dry case's record holds no line with its `dry` text
@@ -130,3 +131,7 @@ When it passes, the run SHALL fail naming the mark to remove.
 #### Scenario: An expected-red case passes
 - **WHEN** a case marked `red` holds its `dry` line
 - **THEN** `realWorkRun` exits non-zero naming the case and telling to remove the mark
+
+#### Scenario: The stand job runs the dry run
+- **WHEN** the stand job runs on compose
+- **THEN** its line is `gateStand` with `-Pdry`, and a missed end line turns the job red (`CiWorkflowTest`)

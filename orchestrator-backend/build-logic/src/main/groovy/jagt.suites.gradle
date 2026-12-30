@@ -377,7 +377,7 @@ tasks.named('boardTest') { mustRunAfter 'boardInstall', 'boardCheck' }
 [
     gateTest: ['secretScan', 'boardCheck', 'test', 'guardsTest', 'checkLicences', 'fitnessRaises'],
     gateHeavy: ['boardInstall', 'e2eTest', 'linuxDriverTest', 'boardTest', 'boardContainerTest'],
-    gateStand: [':stand:standTest'],
+    gateStand: [':stand:standTest'] + (providers.gradleProperty('dry').present ? [':stand:realWorkRun'] : []),
     gateInstall: ['installTest'],
     gateRelease: ['bootJar', 'cyclonedxBom'],
     gateCodeql: ['classes', 'testClasses'],

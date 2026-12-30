@@ -141,7 +141,7 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"==> test: ./gradlew --no-daemon gateTest"$'\n'* ]]
   [[ "$output" == *"==> heavy: scripts/with-linux-desktop.sh ./gradlew --no-daemon gateHeavy"$'\n'* ]]
-  [[ "$output" == *"==> stand: ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose"$'\n'* ]]
+  [[ "$output" == *"==> stand: ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose -Pdry"$'\n'* ]]
   [[ "$output" == *"==> stand-kind: ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=kind"$'\n'* ]]
   [[ "$output" == *"==> install: ./gradlew --no-daemon gateInstall"$'\n'* ]]
   [[ "$output" == *"==> audit: ./gradlew --no-daemon gateScan -Paudit.base=origin/main"$'\n'* ]]

@@ -203,7 +203,7 @@ class CiWorkflowTest {
     @CsvSource({
       "test, test, ./gradlew --no-daemon gateTest",
       "heavy, heavy, scripts/with-linux-desktop.sh ./gradlew --no-daemon gateHeavy",
-      "stand, stand, ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose",
+      "stand, stand, ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=compose -Pdry",
       "stand, stand-kind, ./gradlew --no-daemon gateStand -Pmodelfree -Pengine=kind"
     })
     void runsTheLinuxJobsThroughTheLocalTwinInTheCiImage(String job, String twinJob, String line) {
