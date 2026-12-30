@@ -327,7 +327,7 @@ class GitLabCliTest {
               .retryFailed(host, "https://git.example.invalid/shop/web/-/pipelines/77");
 
       ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
-      verify(processes).run(isNull(), any(Duration.class), command.capture());
+      verify(processes, times(2)).run(isNull(), any(Duration.class), command.capture());
       assertThat(command.getValue())
           .containsSubsequence(
               "api",

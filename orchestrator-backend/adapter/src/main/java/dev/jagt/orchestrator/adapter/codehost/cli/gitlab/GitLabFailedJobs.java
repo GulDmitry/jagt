@@ -38,9 +38,7 @@ final class GitLabFailedJobs {
   private Answer<List<FailedJob>> own(HostAddress pipeline) {
     return HostAnswers.then(
         cli.parsed(
-            cli.run(
-                pipeline.hostname(),
-                api(pipeline, "/pipelines/" + pipeline.id() + "/jobs?scope[]=failed&per_page=100")),
+            cli.run(pipeline.hostname(), GitLabApi.failedJobsOf(pipeline)),
             GitLabPipelineReplies::jobs),
         jobs -> found(jobs.stream().map(job -> read(pipeline, job)).toList()));
   }

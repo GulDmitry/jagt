@@ -20,7 +20,10 @@ import dev.jagt.orchestrator.testing.FakeHost;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class GitLabPipelinesTest {
@@ -85,19 +88,24 @@ class GitLabPipelinesTest {
         .contains(List.of(new FailedJob("11", "build", "script_failure", false)));
   }
 
-  @Test
-  void jobTheHostGivesAnotherReasonHasNoTraceRead() {
+  @ParameterizedTest
+  @Tag("scenario:infra-wait/a-job-the-host-dropped-after-its-runner-went-silent")
+  @CsvSource({
+    "job_execution_timeout,false",
+    "server_timeout_running,true",
+    "missing_dependency_failure,true"
+  })
+  void jobTheHostGivesAnotherReasonIsToldByItsReasonWithNoTraceRead(
+      String reason, boolean infrastructure) {
     when(processes.run(isNull(), any(Duration.class), anyList()))
         .thenReturn(
             new Processes.Result(
-                0,
-                "[{\"id\":12,\"name\":\"build\",\"failure_reason\":\"job_execution_timeout\"}]",
-                ""));
+                0, "[{\"id\":12,\"name\":\"build\",\"failure_reason\":\"" + reason + "\"}]", ""));
 
     Answer<List<FailedJob>> answer = pipelines.failedJobs(host, PIPELINE);
 
     assertThat(answer.facts())
-        .contains(List.of(new FailedJob("12", "build", "job_execution_timeout", false)));
+        .contains(List.of(new FailedJob("12", "build", reason, infrastructure)));
     verify(processes, times(1)).run(isNull(), any(Duration.class), anyList());
   }
 

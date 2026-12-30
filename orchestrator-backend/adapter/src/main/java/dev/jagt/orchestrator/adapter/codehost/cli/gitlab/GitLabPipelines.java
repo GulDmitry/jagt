@@ -40,11 +40,20 @@ final class GitLabPipelines implements PipelineDriver {
   @Override
   public Answer<String> retryFailed(HostSettings host, String pipelineUrl) {
     return HostAddress.ofPipeline(pipelineUrl, MARKER, true)
-        .map(address ->
-            cli.run(
-                address.hostname(),
-                api(address, "-X", "POST", "/pipelines/" + address.id() + "/retry")))
+        .map(this::retried)
         .orElseGet(() -> HostAnswers.notPipeline(pipelineUrl));
+  }
+
+  private Answer<String> retried(HostAddress address) {
+    String path =
+        cli.parsed(
+                cli.run(address.hostname(), GitLabApi.failedJobsOf(address)),
+                GitLabPipelineReplies::requestWithExpiredArtifacts)
+            .facts()
+            .flatMap(request -> request)
+            .map(iid -> "/merge_requests/" + iid + "/pipelines")
+            .orElse("/pipelines/" + address.id() + "/retry");
+    return cli.run(address.hostname(), api(address, "-X", "POST", path));
   }
 
   @Override

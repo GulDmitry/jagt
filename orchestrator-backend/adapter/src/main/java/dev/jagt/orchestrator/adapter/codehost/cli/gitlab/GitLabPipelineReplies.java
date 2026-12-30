@@ -5,7 +5,9 @@ import dev.jagt.orchestrator.port.codehost.CommitPipeline;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
@@ -24,7 +26,11 @@ final class GitLabPipelineReplies {
           "stuck_or_timeout_failure",
           "api_failure",
           "scheduler_failure",
-          "data_integrity_failure");
+          "data_integrity_failure",
+          "server_timeout_running",
+          "missing_dependency_failure");
+  private static final String EXPIRED_ARTIFACTS = "missing_dependency_failure";
+  private static final Pattern REQUEST_REF = Pattern.compile("refs/merge-requests/(\\d+)/head");
   private static final CommitPipeline NO_PIPELINE = new CommitPipeline("none", "");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -74,6 +80,16 @@ final class GitLabPipelineReplies {
                   INFRASTRUCTURE.contains(reason)));
         });
     return jobs;
+  }
+
+  static Optional<String> requestWithExpiredArtifacts(String output) {
+    for (JsonNode job : JSON.readTree(output)) {
+      Matcher ref = REQUEST_REF.matcher(job.path("ref").asString(""));
+      if (EXPIRED_ARTIFACTS.equals(job.path("failure_reason").asString("")) && ref.matches()) {
+        return Optional.of(ref.group(1));
+      }
+    }
+    return Optional.empty();
   }
 
   static List<Bridge> failedBridges(String output) {

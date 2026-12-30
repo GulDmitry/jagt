@@ -26,6 +26,10 @@ final class GitLabApi {
         "projects/" + encoded(address) + path);
   }
 
+  static List<String> failedJobsOf(HostAddress pipeline) {
+    return api(pipeline, "/pipelines/" + pipeline.id() + "/jobs?scope[]=failed&per_page=100");
+  }
+
   static List<String> openRequestsOf(HostAddress address, String branch) {
     return api(
         address,
