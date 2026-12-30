@@ -1200,7 +1200,7 @@ projects: shelf-api
 ticket: LIB-311 — Rename the fine helper
 must: plan: an approved plan puts the task in work
 end: IN_PROGRESS
-dry: IN_PROGRESS by BOARD
+dry: plan gate: OPEN
 gap: the plan flow has no case of its own
 
 ## T3

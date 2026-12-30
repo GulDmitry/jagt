@@ -7,7 +7,8 @@ import java.util.TreeMap;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What the board's own {@code state.json} says of each task: its status, its steps and its stop.
+ * What the board's own {@code state.json} says of each task: its status, its steps, its plan gate
+ * and its stop.
  */
 record BoardReads(JsonNode state) {
 
@@ -26,6 +27,9 @@ record BoardReads(JsonNode state) {
       JsonNode body = state.path("tasks").path(id);
       lines.add("task " + id + ": " + task.getValue());
       lines.add("task " + id + " steps: " + steps(body.path("history")));
+      if (body.path("planGate").isString()) {
+        lines.add("task " + id + " plan gate: " + body.path("planGate").asString());
+      }
       if (body.path("stop").isObject()) {
         lines.add("task " + id + " stop: " + body.path("stop").path("trigger").asString());
       }
