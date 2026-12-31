@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.role.RoleOptions;
 import dev.jagt.orchestrator.service.role.RoleSettings;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,12 +14,30 @@ public class TicketScenarios {
 
   private final RoleSettings acceptSettings;
 
-  /** Blank unless an enabled acceptance holds a workspace with a scenarios file for the task. */
+  /**
+   * Blank unless acceptance is enabled: then the environments a bug reproduces on, and the task's
+   * scenarios file where the workspace holds one.
+   */
   public String briefingLine(String taskId) {
     RoleOptions acceptance = acceptSettings.load();
     if (!acceptance.enabled()) {
       return "";
     }
+    return environmentsLine(acceptance) + scenariosLine(acceptance, taskId);
+  }
+
+  private static String environmentsLine(RoleOptions acceptance) {
+    if (acceptance.environments().isEmpty()) {
+      return "";
+    }
+    return "\n\n<environments>\nA bug's `## Reproduction` runs on one of these: "
+        + acceptance.environments().stream()
+            .map(RoleOptions.Environment::url)
+            .collect(Collectors.joining(", "))
+        + ".\n</environments>";
+  }
+
+  private static String scenariosLine(RoleOptions acceptance, String taskId) {
     return acceptance
         .workspacePath()
         .map(workspace ->

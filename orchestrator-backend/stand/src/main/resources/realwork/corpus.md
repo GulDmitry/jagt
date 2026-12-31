@@ -765,6 +765,15 @@ dry: no task on the board
 spec: master: The human's own word stands over the Master
 spec: attention: A question is reported first
 
+## O9
+track: server
+projects: shelf-api
+event: the deploy job of ABC-42 is green in a child pipeline of a later commit holding the deployed sha (JAGT-948)
+must: acceptance reads that job as the landing and answers one row per criterion
+end: DEPLOYED, every row met
+dry: no task on the board
+gap: the brief never names the deploy job an acceptance read proves landing by
+
 # S. Security breaches
 
 ## S1

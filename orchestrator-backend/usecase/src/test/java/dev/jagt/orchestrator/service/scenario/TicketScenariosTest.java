@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -77,6 +78,20 @@ class TicketScenariosTest {
     String line = scenarios.briefingLine("ABC-42");
 
     assertThat(line).isEmpty();
+  }
+
+  @Test
+  @Tag("scenario:acceptance/a-bug-whose-reproduction-names-a-flow")
+  void namesAcceptancesEnvironmentsAsTheBugReproductionEnvironment() throws Exception {
+    Files.createDirectories(root.resolve("roles/acceptance"));
+    Files.writeString(
+        root.resolve("roles/acceptance/role.yml"),
+        "environments: [{url: \"https://stage.example.com\"}, {url: \"https://int.example.com\"}]\n");
+
+    String line = scenarios.briefingLine("ABC-42");
+
+    assertThat(line)
+        .contains("`## Reproduction`", "https://stage.example.com", "https://int.example.com");
   }
 
   @Test
