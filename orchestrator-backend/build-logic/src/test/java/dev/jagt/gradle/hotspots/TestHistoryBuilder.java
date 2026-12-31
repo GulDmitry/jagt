@@ -16,11 +16,17 @@ record TestHistoryBuilder(Path root) {
 
   TestHistoryBuilder commit(String path, Instant at, String message)
       throws IOException, InterruptedException {
+    return commitVerbatim(path, at, message + "\n");
+  }
+
+  TestHistoryBuilder commitVerbatim(String path, Instant at, String body)
+      throws IOException, InterruptedException {
     Path file = root.resolve(path);
     Files.createDirectories(file.getParent());
     Files.writeString(file, "x\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    Path message = Files.writeString(root.resolve(".git/message"), body);
     run(root, at, "add", path);
-    run(root, at, "commit", "-q", "-m", message);
+    run(root, at, "commit", "-q", "--cleanup=verbatim", "-F", message.toString());
     return this;
   }
 
