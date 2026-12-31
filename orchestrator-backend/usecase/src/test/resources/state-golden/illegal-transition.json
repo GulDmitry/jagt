@@ -1,0 +1,34 @@
+{
+  "tasks" : {
+    "ABC-1" : {
+      "repos" : [ ],
+      "status" : "DEPLOY_CONFLICT",
+      "lastActiveTimestamp" : 0,
+      "report" : "PLAIN",
+      "history" : [ {
+        "status" : "NEW",
+        "at" : 1792800000000
+      }, {
+        "status" : "IN_PROGRESS",
+        "at" : 1792800060000,
+        "origin" : "MCP"
+      }, {
+        "status" : "DEPLOY_CONFLICT",
+        "at" : 1792800600000,
+        "origin" : "MASTER"
+      } ],
+      "mrCreatedAt" : 0,
+      "requestOpenedAt" : 0,
+      "lastPolledAt" : 0,
+      "planGate" : "OPEN",
+      "session" : {
+        "movedAt" : 0,
+        "workStartedAt" : 0,
+        "reportedAt" : 0,
+        "quietSince" : 0,
+        "askedAt" : 0,
+        "generation" : 0
+      }
+    }
+  }
+}
