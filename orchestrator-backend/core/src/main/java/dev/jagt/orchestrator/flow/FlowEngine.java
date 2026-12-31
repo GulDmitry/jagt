@@ -143,7 +143,9 @@ public class FlowEngine {
       TaskAction action,
       Outcome outcome) {
     // A report that landed while the work ran is newer than the work's outcome.
-    if (next.isPresent() && task.standing().status() != was) {
+    if (next.isPresent()
+        && task.standing().status() != was
+        && rules.outlives(task, action, outcome.kind())) {
       return task;
     }
     String line = outcome.stamp() == null ? task.standing().message() : outcome.stamp();

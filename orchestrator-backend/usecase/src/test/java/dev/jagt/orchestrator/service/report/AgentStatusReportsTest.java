@@ -65,6 +65,18 @@ class AgentStatusReportsTest {
   }
 
   @Test
+  void signsTheSessionAtTheMomentTheReportedStatusLands() {
+    state.putTask("ABC-1", inProgress);
+    when(configService.load()).thenReturn(ConfigFile.defaults());
+
+    reports.report(TaskStatus.REVIEW_PENDING, "ready", "ABC-1");
+
+    TaskState landed = state.task("ABC-1").orElseThrow();
+    assertThat(landed.standing().status()).isEqualTo(TaskStatus.REVIEW_PENDING);
+    assertThat(landed.work().session().reportedAt()).isEqualTo(landed.standing().statusSince());
+  }
+
+  @Test
   void handsGreenVerificationToReviewRatherThanVerifyingItAgain() {
     state.putTask("ABC-1", aliasedTask("proj", "/wt", TaskStatus.VERIFYING).build());
     when(configService.load()).thenReturn(verifying);

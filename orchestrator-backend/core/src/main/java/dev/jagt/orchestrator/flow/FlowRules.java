@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.flow;
 import dev.jagt.orchestrator.flow.capability.Facts;
 import dev.jagt.orchestrator.flow.capability.Outcome;
 import dev.jagt.orchestrator.flow.capability.TaskAction;
+import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.turn.ActionOrigin;
 import java.util.Arrays;
@@ -13,7 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-/** What a task's status allows and where an outcome leads it, answered by the task chart alone. */
+/** What a task's status allows and where an outcome leads it, answered by the task chart. */
 public final class FlowRules {
 
   private final TaskChart chart;
@@ -62,6 +63,16 @@ public final class FlowRules {
     return outcome == Outcome.Kind.GONE
         ? Optional.empty()
         : chart.land(from, new TaskMove.Ran(action, outcome));
+  }
+
+  /** Whether the status a task got to while {@code action} ran stands against its outcome. */
+  boolean outlives(TaskState moved, TaskAction action, Outcome.Kind outcome) {
+    TaskStatus now = moved.standing().status();
+    // A held status takes no report, so one that came in there set nothing.
+    boolean reported =
+        !StatusSets.holdsItsLine(now)
+            && moved.work().session().reportedAt() >= moved.standing().statusSince();
+    return reported || outcome == Outcome.Kind.RELAYED || next(now, action, outcome).isEmpty();
   }
 
   /**
