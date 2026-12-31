@@ -13,7 +13,8 @@ report() {
   post /mcp '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_agent_status","arguments":{"status":"'"$1"'","message":"'"$2"'","why":"the dry session reports","switches":{"visualize":"no - one line changes"}'"$3"'}}}'
 }
 
-if [ -n '@REVIEW_READ@' ] && printf '%s\n' "$@" | grep -qx -- '-p' && printf '%s' "$*" | grep -q pipelineStatus; then
+review_read='@REVIEW_READ@'
+if [ -n "$review_read" ] && printf '%s\n' "$@" | grep -qx -- '-p' && printf '%s' "$*" | grep -q pipelineStatus; then
   while [ $# -gt 0 ]; do
     if [ "$1" = --settings ]; then
       gate=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["hooks"]["PreToolUse"][0]["hooks"][0]["command"])' "$2")
