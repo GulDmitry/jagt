@@ -93,6 +93,7 @@ class GitLabPipelinesTest {
   @CsvSource({
     "job_execution_timeout,false",
     "server_timeout_running,true",
+    "job_execution_server_timeout,true",
     "missing_dependency_failure,true"
   })
   void jobTheHostGivesAnotherReasonIsToldByItsReasonWithNoTraceRead(

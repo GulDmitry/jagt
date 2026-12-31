@@ -14,24 +14,40 @@ public final class TicketCriteria {
   private TicketCriteria() {}
 
   public static int count(String ticket) {
-    int items = 0;
-    int indent = -1;
-    boolean inSection = false;
+    Section section = new Section();
     for (String line : ticket.lines().toList()) {
-      Matcher item = ITEM.matcher(line);
       if (HEADING.matcher(line).matches()) {
-        inSection = true;
-        indent = -1;
+        section.open();
       } else if (ANY_HEADING.matcher(line).matches()) {
-        inSection = false;
-      } else if (inSection && item.matches()) {
-        int depth = item.group(1).length();
-        indent = indent < 0 ? depth : indent;
-        if (depth == indent) {
-          items++;
-        }
+        section.close();
+      } else {
+        section.offer(ITEM.matcher(line));
       }
     }
-    return items;
+    return section.items;
+  }
+
+  private static final class Section {
+
+    private int items;
+    private int indent = -1;
+    private boolean open;
+
+    void open() {
+      open = true;
+      indent = -1;
+    }
+
+    void close() {
+      open = false;
+    }
+
+    void offer(Matcher item) {
+      if (open && item.matches()) {
+        int depth = item.group(1).length();
+        indent = indent < 0 ? depth : indent;
+        items += depth == indent ? 1 : 0;
+      }
+    }
   }
 }

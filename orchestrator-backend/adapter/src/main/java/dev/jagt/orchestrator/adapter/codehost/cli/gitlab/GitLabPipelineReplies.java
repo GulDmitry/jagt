@@ -28,6 +28,7 @@ final class GitLabPipelineReplies {
           "scheduler_failure",
           "data_integrity_failure",
           "server_timeout_running",
+          "job_execution_server_timeout",
           "missing_dependency_failure");
   private static final String EXPIRED_ARTIFACTS = "missing_dependency_failure";
   private static final Pattern REQUEST_REF = Pattern.compile("refs/merge-requests/(\\d+)/head");

@@ -5,6 +5,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | capability | governs |
 |---|---|
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |
+| acceptance | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/acceptance/TicketCriteria.java` |
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/AcceptanceEnded.java` |
 | acceptance | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/wiring/CheckerResults.java` |
 | acceptance-probes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/master/*` |
@@ -227,6 +228,7 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
 | spec-changes | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |
 | stand-engines | `examples/kubernetes.yml` |
+| stand-engines | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/FakeGlab.java` |
 | stand-engines | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/StandHostReads.java` |
 | stand-engines | `orchestrator-backend/stand/src/main/java/dev/jagt/orchestrator/stand/realwork/home/DryEnd.java` |
 | startup | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/host/ProcessInputs.java` |
