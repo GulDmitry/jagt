@@ -399,8 +399,8 @@ dialog form {
   border-top: 1px solid var(--line);
 }
 
-#settings-dialog .dialog-foot {
-  padding: 10px 16px;
+dialog > .dialog-foot {
+  padding: 10px 16px 14px;
 }
 
 .checks-list {

@@ -95,4 +95,5 @@ Every other `app.css` class, once: what it is, its token, when it shows. <!-- ch
 | `.scrolls` | on `#tip`: a hover taller than the screen takes the pointer, to scroll | — | a long hover |
 | `.login` | the login page's form | — | signed out |
 <!-- check: everyStyledClass*, everySelectorDesign*, everyClassIsUsed*, row-*, rowsHoldFourThingsAtMost,
-moveLeadsTheVerbs, age-mono, settingsHeaderSharesTheGearHeaderInset -->
+moveLeadsTheVerbs, age-mono, settingsHeaderSharesTheGearHeaderInset,
+everyStyleguideDialogKeepsItsLastControlInsideTheDialogInset -->

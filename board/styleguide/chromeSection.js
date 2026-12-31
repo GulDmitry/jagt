@@ -34,7 +34,7 @@ export const chromeSection = html`<section aria-label="Chrome">
     <${State} name="no task yet, and the board open under 1200px"><section class="empty">
       <p>No task yet.</p>
     </section><main id="board" class="open"><p class="muted">the pane replaces the list</p></main></${State}>
-    <${State} name="a dialog: title bar, two fields side by side, a checkbox, a default note, the foot"><form>
+    <${State} name="a dialog: title bar, two fields side by side, a checkbox, a default note, the foot"><dialog id="launch-dialog" open><form>
       <header class="report-head"><strong>New task</strong><span class="grow"></span><button type="button">close</button></header>
       <label class="field"><span>Ticket</span><input placeholder="ABC-42" /><span class="hint">default</span></label>
       <div class="field-row">
@@ -43,7 +43,7 @@ export const chromeSection = html`<section aria-label="Chrome">
       </div>
       <footer class="dialog-foot"><span class="muted state">ready</span><span class="grow"></span>
         <button type="submit" class="primary">Start</button></footer>
-    </form></${State}>
+    </form></dialog></${State}>
     <${State} name="the settings dialog: title bar, the tabs beside a section, the restart foot"><dialog id="settings-dialog" open>
       <header class="report-head"><strong>jagt.yml settings</strong><span class="grow"></span><button type="button">Close</button></header>
       <div id="settings-body">
