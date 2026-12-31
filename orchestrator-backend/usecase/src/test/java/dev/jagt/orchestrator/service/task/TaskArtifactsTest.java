@@ -69,6 +69,18 @@ class TaskArtifactsTest {
 
       assertThat(artifacts.present("ABC-42")).isEmpty();
     }
+
+    @Test
+    void listsNothingForTaskWhoseWorktreeIsNotCutYet() {
+      when(state.canonicalTaskId("ABC-43")).thenReturn("ABC-43");
+      when(state.task("ABC-43"))
+          .thenReturn(
+              Optional.of(
+                  TaskStateBuilder.of("web", worktree.resolve("not-cut").toString(), TaskStatus.NEW)
+                      .build()));
+
+      assertThat(artifacts.present("ABC-43")).isEmpty();
+    }
   }
 
   @Nested

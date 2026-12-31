@@ -54,6 +54,9 @@ public class TaskArtifacts {
 
   private static List<String> candidates(Path worktree) {
     List<String> names = new ArrayList<>();
+    if (!Files.isDirectory(worktree)) {
+      return names;
+    }
     try (Stream<Path> top = Files.list(worktree)) {
       top.filter(Files::isRegularFile).forEach(file -> names.add(file.getFileName().toString()));
     } catch (IOException e) {
