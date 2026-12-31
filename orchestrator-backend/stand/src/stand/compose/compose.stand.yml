@@ -2,6 +2,7 @@ services:
   jagt:
     image: ${JAGT_IMAGE:-jagt-stand}
     user: ${JAGT_USER:-10001:0}
+    entrypoint: ["/bin/sh","-c","PATH=\"$$ORCHESTRATOR_ROOT/bin:$$PATH\" exec /usr/bin/tini -- /app/entrypoint.sh"]
     ports:
       - "127.0.0.1:${JAGT_PORT:-}:8290"
     volumes:

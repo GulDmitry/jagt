@@ -41,7 +41,7 @@ record TrackStarter(RunTrack track, List<ExampleProject> projects, Host host, bo
     edits.add(new Edit("    my-project:\\n(?:      .*\\n)+", projectBlocks(inside)));
     edits.addAll(track == RunTrack.SERVER ? server(place, inside) : desktop(inside));
     if (dry) {
-      edits.addAll(track == RunTrack.SERVER ? serverDry(inside) : desktopDry(inside));
+      edits.addAll(track == RunTrack.SERVER ? serverDry(inside) : desktopDry(inside, host));
       edits.add(new Edit(CODE_REVIEWER, "false"));
     }
     String text = dist;
@@ -107,11 +107,18 @@ record TrackStarter(RunTrack track, List<ExampleProject> projects, Host host, bo
         new Edit("(?<=  usageLimits:\\n    enabled: )true", "false"));
   }
 
-  private static List<Edit> desktopDry(HomePaths inside) {
-    return List.of(
-        new Edit("(?m)^    command: claude\\b.*$", "    command: \"" + inside.session() + "\""),
-        new Edit("(?<=    master:\\n      mode: )act", "\"off\""),
-        new Edit("(?m)^  startupChecks: true\\b.*$", "  startupChecks: false"));
+  private static List<Edit> desktopDry(HomePaths inside, Host host) {
+    List<Edit> edits =
+        new ArrayList<>(
+            List.of(
+                new Edit(
+                    "(?m)^    command: claude\\b.*$", "    command: \"" + inside.session() + "\""),
+                new Edit("(?<=    master:\\n      mode: )act", "\"off\""),
+                new Edit("(?m)^  startupChecks: true\\b.*$", "  startupChecks: false")));
+    if (host == Host.GITLAB) {
+      edits.add(new Edit("(?<=  autoReview:\\n    enabled: )false", "true"));
+    }
+    return edits;
   }
 
   private record Edit(String from, String to) {
