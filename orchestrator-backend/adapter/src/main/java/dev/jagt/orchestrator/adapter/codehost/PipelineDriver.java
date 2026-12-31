@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.adapter.codehost;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import java.util.List;
 
@@ -16,4 +17,6 @@ public interface PipelineDriver {
 
   Answer<CommitPipeline> onBranchSince(
       HostSettings host, String remoteUrl, String branch, String sha);
+
+  Answer<DeployJob> deployJobOn(HostSettings host, String remoteUrl, String sha);
 }

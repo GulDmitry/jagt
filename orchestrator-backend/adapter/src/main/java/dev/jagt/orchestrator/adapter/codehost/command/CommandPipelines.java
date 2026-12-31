@@ -5,6 +5,7 @@ import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.port.host.Processes;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
@@ -87,6 +88,12 @@ final class CommandPipelines implements PipelineDriver {
   public Answer<CommitPipeline> onBranchSince(
       HostSettings host, String remoteUrl, String branch, String sha) {
     // The command prints one commit's state: no branch is read, which is no failure.
+    return Answer.unavailable();
+  }
+
+  @Override
+  public Answer<DeployJob> deployJobOn(HostSettings host, String remoteUrl, String sha) {
+    // The command prints one commit's state and names no job: no failure.
     return Answer.unavailable();
   }
 }

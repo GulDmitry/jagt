@@ -9,7 +9,6 @@ import dev.jagt.orchestrator.job.checker.CheckerPrompts;
 import dev.jagt.orchestrator.job.checker.CheckerReads;
 import dev.jagt.orchestrator.job.checker.CheckerRecords;
 import dev.jagt.orchestrator.job.checker.CheckerWaitJob;
-import dev.jagt.orchestrator.port.assistant.EnvironmentProbe;
 import dev.jagt.orchestrator.service.role.RoleKit;
 import dev.jagt.orchestrator.service.role.RoleKits;
 import java.util.ArrayList;
@@ -26,7 +25,7 @@ public class CheckerJobs implements JobSource {
   private final CheckerReaders readers;
   private final CheckerActs acts;
   private final CheckerLedgers ledgers;
-  private final EnvironmentProbe probe;
+  private final CheckerOutsideReads outside;
 
   @Override
   public List<TaskJob> jobs() {
@@ -45,8 +44,10 @@ public class CheckerJobs implements JobSource {
     CheckerRecords records = ledgers.records(kit.definition().id());
     CheckerOutcomes outcomes = acts.outcomes(kit);
     List<TaskJob> jobs = new ArrayList<>();
-    jobs.add(new CheckerCheckJob(kit.settings(), prompts, reads, records, outcomes));
-    jobs.add(new CheckerWaitJob(kit.settings(), records, probe));
+    jobs.add(
+        new CheckerCheckJob(
+            kit.settings(), prompts, reads, records, outcomes, outside.deployJobs()));
+    jobs.add(new CheckerWaitJob(kit.settings(), records, outside.probe()));
     jobs.add(new CheckerDeclineJob(kit.settings(), prompts, reads, records, outcomes));
     return jobs;
   }

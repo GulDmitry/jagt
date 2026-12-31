@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
+package dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

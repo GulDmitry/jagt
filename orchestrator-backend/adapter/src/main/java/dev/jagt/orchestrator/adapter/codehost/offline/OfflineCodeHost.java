@@ -6,6 +6,7 @@ import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
@@ -43,6 +44,11 @@ abstract class OfflineCodeHost implements CodeHostDriver {
     public Answer<CommitPipeline> onBranchSince(
         HostSettings host, String remoteUrl, String branch, String sha) {
       return new Answer<>(Optional.of(new CommitPipeline("none", "")), TokenUsage.NONE);
+    }
+
+    @Override
+    public Answer<DeployJob> deployJobOn(HostSettings host, String remoteUrl, String sha) {
+      return Answer.unavailable();
     }
   }
 

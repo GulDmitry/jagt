@@ -1,7 +1,6 @@
-package dev.jagt.orchestrator.job.checker;
+package dev.jagt.orchestrator.job.checker.rows;
 
 import dev.jagt.orchestrator.config.role.RoleDefinition;
-import dev.jagt.orchestrator.job.checker.rows.FlowRows;
 import dev.jagt.orchestrator.port.worktree.FlowRunner;
 import dev.jagt.orchestrator.port.worktree.FlowRunner.FlowResult;
 import dev.jagt.orchestrator.service.log.KeptRecords;

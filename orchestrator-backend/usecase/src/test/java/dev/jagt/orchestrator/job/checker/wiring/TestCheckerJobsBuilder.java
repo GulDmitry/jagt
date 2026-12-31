@@ -18,7 +18,11 @@ public record TestCheckerJobsBuilder() {
   }
 
   public CheckerJobs build(
-      List<RoleKit> kits, CheckerReaders readers, CheckerActs acts, CheckerLedgers ledgers) {
-    return new CheckerJobs(new RoleKits(kits), readers, acts, ledgers, _ -> true);
+      List<RoleKit> kits,
+      CheckerReaders readers,
+      CheckerActs acts,
+      CheckerLedgers ledgers,
+      CheckerOutsideReads outside) {
+    return new CheckerJobs(new RoleKits(kits), readers, acts, ledgers, outside);
   }
 }

@@ -8,6 +8,7 @@ import dev.jagt.orchestrator.flow.capability.Watch;
 import dev.jagt.orchestrator.flow.session.StopKind;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.TaskJob;
+import dev.jagt.orchestrator.job.checker.CheckerPrompts.CheckedDeploy;
 import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.role.RoleSettings;
@@ -33,6 +34,7 @@ public class CheckerCheckJob implements TaskJob {
   private final CheckerReads reads;
   private final CheckerRecords records;
   private final CheckerOutcomes outcomes;
+  private final CheckerDeployJobs deployJobs;
 
   @Override
   public String id() {
@@ -95,7 +97,11 @@ public class CheckerCheckJob implements TaskJob {
             taskId,
             step,
             digest,
-            prompts.accept(taskId, worktree, sha, acceptance, step),
+            prompts.accept(
+                CheckedDeploy.of(taskId, worktree, sha)
+                    .withDeployJobs(deployJobs.briefOf(task, open.get())),
+                acceptance,
+                step),
             prompts.criteriaOf(taskId));
     Answer<AcceptanceVerdict> answer = checked.answer();
     AcceptanceVerdict verdict =

@@ -1,8 +1,8 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.api;
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.createRequest;
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.openRequestsOf;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.api;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.createRequest;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.openRequestsOf;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.RequestDriver;

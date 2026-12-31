@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.api;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.api;
 
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.adapter.codehost.PipelineDriver;
@@ -8,8 +8,12 @@ import dev.jagt.orchestrator.adapter.codehost.cli.BranchTip;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabDeployJobs;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabPipelineReplies;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.usage.TokenUsage;
 import java.net.URLEncoder;
@@ -24,10 +28,12 @@ final class GitLabPipelines implements PipelineDriver {
 
   private final HostCli cli;
   private final GitLabFailedJobs failed;
+  private final GitLabDeployJobs deployJobs;
 
   GitLabPipelines(HostCli cli) {
     this.cli = cli;
     failed = new GitLabFailedJobs(cli);
+    deployJobs = new GitLabDeployJobs(cli);
   }
 
   @Override
@@ -76,6 +82,13 @@ final class GitLabPipelines implements PipelineDriver {
     return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), true)
         .map(address -> branchPipelineSince(address, branch, sha))
         .orElseGet(() -> new Answer<>(Optional.of(CommitPipeline.unhosted()), TokenUsage.NONE));
+  }
+
+  @Override
+  public Answer<DeployJob> deployJobOn(HostSettings host, String remoteUrl, String sha) {
+    return HostAddress.ofRemote(remoteUrl, sha, host.host().name(), true)
+        .map(deployJobs::on)
+        .orElseGet(Answer::unavailable);
   }
 
   private Answer<CommitPipeline> branchPipelineSince(

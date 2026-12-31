@@ -10,8 +10,9 @@ import dev.jagt.orchestrator.eval.AcceptanceJudgement;
 import dev.jagt.orchestrator.eval.AcceptanceWorkspaceFiles;
 import dev.jagt.orchestrator.eval.EvalStalled;
 import dev.jagt.orchestrator.flow.Checkers;
-import dev.jagt.orchestrator.job.checker.CheckerFlows;
 import dev.jagt.orchestrator.job.checker.CheckerPrompts;
+import dev.jagt.orchestrator.job.checker.CheckerPrompts.CheckedDeploy;
+import dev.jagt.orchestrator.job.checker.rows.CheckerFlows;
 import dev.jagt.orchestrator.job.checker.wiring.CheckerReaders;
 import dev.jagt.orchestrator.port.assistant.CheckerReader;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
@@ -89,7 +90,9 @@ final class AcceptanceJudgingWorldModel {
                     + Objects.requireNonNull(deployed.decline()).evidence(),
                 deployed.decline().why())
             : prompts.accept(
-                deployed.ticket().key(), worktree.toString(), sha, acceptance, deployed.step());
+                CheckedDeploy.of(deployed.ticket().key(), worktree.toString(), sha),
+                acceptance,
+                deployed.step());
     CheckerReader.Run told =
         new CheckerReader.Run(
             run.shared(),

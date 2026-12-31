@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.config.role.RoleDefinitions;
 import dev.jagt.orchestrator.config.role.RoleFiles;
 import dev.jagt.orchestrator.config.session.RoleConfig;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
 import dev.jagt.orchestrator.service.ConfigFile;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
@@ -30,13 +31,15 @@ public record TestCheckerCheckJobBuilder(Path roleFile) {
       CheckerReads reader,
       CheckerOutcomes outcomes,
       TicketTexts tickets,
+      CodeHost codeHost,
       Clock clock) {
     return new CheckerCheckJob(
         settings(config, paths),
         prompts(paths, tickets, clock),
         reader,
         new CheckerRecords(paths.markerPaths(), paths.olderPlacements(), clock, "acceptance"),
-        outcomes);
+        outcomes,
+        new CheckerDeployJobs(codeHost));
   }
 
   public CheckerDeclineJob buildDecline(

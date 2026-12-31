@@ -12,9 +12,12 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.config.path.OrchestratorPaths;
 import dev.jagt.orchestrator.job.JobOutcome;
 import dev.jagt.orchestrator.job.checker.CheckerReads.CheckedVerdict;
+import dev.jagt.orchestrator.port.codehost.CodeHost;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.assistant.TicketTexts;
 import dev.jagt.orchestrator.task.TaskState;
+import dev.jagt.orchestrator.task.observe.Reading;
 import dev.jagt.orchestrator.testing.FakeClock;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -25,6 +28,7 @@ public final class CheckerCheckWorldModel {
   private final CheckerReads reader = mock(CheckerReads.class);
   private final CheckerOutcomes outcomes = mock(CheckerOutcomes.class);
   private final TicketTexts tickets = mock(TicketTexts.class);
+  private final CodeHost codeHost = mock(CodeHost.class);
   private final Path root;
   private final OrchestratorPaths paths;
 
@@ -34,6 +38,7 @@ public final class CheckerCheckWorldModel {
     when(config.load()).thenReturn(checkerCheckJob().config());
     when(reader.check(any(), any(), any(), any(), anyInt()))
         .thenReturn(new CheckedVerdict(answer().of(acceptanceVerdict().build()), ""));
+    when(codeHost.deployJobOn(any(), any(), any())).thenReturn(new Reading.Gone<>());
   }
 
   public JobOutcome run(TaskState task) {
@@ -43,8 +48,12 @@ public final class CheckerCheckWorldModel {
   public JobOutcome run(Path roleFile, TaskState task) {
     return checkerCheckJob()
         .withRoleFile(roleFile)
-        .build(config, paths, reader, outcomes, tickets, new FakeClock())
+        .build(config, paths, reader, outcomes, tickets, codeHost, new FakeClock())
         .run("ABC-42", task);
+  }
+
+  public void deployJob(DeployJob job) {
+    when(codeHost.deployJobOn(any(), any(), any())).thenReturn(new Reading.Read<>(job));
   }
 
   public ConfigService config() {

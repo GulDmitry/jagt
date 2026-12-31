@@ -24,6 +24,24 @@ public final class HostAnswers {
     return first.facts().isEmpty() ? failureOf(first) : next.apply(first.facts().get());
   }
 
+  /**
+   * What the first of {@code items} that {@code step} finds a value for; a step that read nothing
+   * ends it with its own failure, and none found is no facts and no failure.
+   */
+  public static <T, R> Answer<R> firstFound(
+      Iterable<T> items, Function<T, Answer<Optional<R>>> step) {
+    for (T item : items) {
+      Answer<Optional<R>> found = step.apply(item);
+      if (found.facts().isEmpty()) {
+        return failureOf(found);
+      }
+      if (found.facts().get().isPresent()) {
+        return new Answer<>(found.facts().get(), TokenUsage.NONE);
+      }
+    }
+    return Answer.unavailable();
+  }
+
   /** What {@code stopped} read nothing of, carried on as the failure of another read. */
   public static <T, R> Answer<R> failureOf(Answer<T> stopped) {
     return new Answer<>(Optional.empty(), TokenUsage.NONE, stopped.failure(), 0, stopped.reach());

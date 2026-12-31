@@ -66,7 +66,10 @@ class CheckerPromptsTest {
       when(tickets.of("ABC-42")).thenReturn(Optional.of("Sort the list by name."));
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", devAndStage, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              devAndStage,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt()).contains("<ticket>\nSort the list by name.\n</ticket>");
     }
@@ -76,7 +79,10 @@ class CheckerPromptsTest {
       when(tickets.of("ABC-42")).thenReturn(Optional.empty());
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", devAndStage, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              devAndStage,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt()).doesNotContain("<ticket>");
     }
@@ -150,7 +156,10 @@ class CheckerPromptsTest {
     @Test
     void runMayFetchEachEnvironmentUrlAndItsLandedProbeAndNothingElse() {
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", devAndStage, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              devAndStage,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.reach().urls())
           .containsExactly(
@@ -162,7 +171,10 @@ class CheckerPromptsTest {
     @Test
     void theRunIsToldEachEnvironmentAndWhatProvesItsChangeUp() {
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", devAndStage, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              devAndStage,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt())
           .contains(
@@ -175,7 +187,9 @@ class CheckerPromptsTest {
     void theRunIsToldTheDeployWasPushedAndNeverThatItLanded() {
       CheckerReader.Run accepted =
           prompts.accept(
-              "ABC-42", "/wt", "abc123", RoleOptions.defaults(), AcceptanceVerdict.ACCEPT);
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              RoleOptions.defaults(),
+              AcceptanceVerdict.ACCEPT);
       CheckerReader.Run declined =
           prompts.decline(
               "ABC-42", "/wt", "abc123", RoleOptions.defaults(), "- C1 — not met: x", "why");
@@ -195,7 +209,10 @@ class CheckerPromptsTest {
               .withFlows(RoleOptions.Flows.defaults().withDriver("playwright").withPath("/flows"));
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt())
           .contains(
@@ -209,7 +226,10 @@ class CheckerPromptsTest {
           RoleOptions.defaults().withFlows(RoleOptions.Flows.defaults().withPath("/flows"));
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt()).doesNotContain("Flows:");
     }
@@ -222,9 +242,7 @@ class CheckerPromptsTest {
 
       CheckerReader.Run run =
           prompts.accept(
-              "ABC-42",
-              "/wt",
-              "abc123",
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
               RoleOptions.defaults()
                   .withFlows(
                       RoleOptions.Flows.defaults()
@@ -242,7 +260,10 @@ class CheckerPromptsTest {
               .withFlows(RoleOptions.Flows.defaults().withDriver("playwright").withPath("/flows"));
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt())
           .contains("jagt runs each flow you name on that URL after your answer")
@@ -265,7 +286,10 @@ class CheckerPromptsTest {
               .withWorkspace(workspace.toString());
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(workspace).isDirectory();
       assertThat(run.reach().workspace().orElseThrow().commands())
@@ -285,7 +309,10 @@ class CheckerPromptsTest {
               .withWorkspace(root.resolve("ws").toString());
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt())
           .contains(
@@ -299,7 +326,9 @@ class CheckerPromptsTest {
 
       CheckerReader.Run run =
           prompts.accept(
-              "ABC-42", "/wt", "abc123", RoleOptions.defaults(), AcceptanceVerdict.ACCEPT);
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              RoleOptions.defaults(),
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt()).doesNotContain("Workspace:");
     }
@@ -312,7 +341,10 @@ class CheckerPromptsTest {
       RoleOptions acceptance = RoleOptions.defaults().withWorkspace(root.resolve("ws").toString());
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.prompt())
           .contains(
@@ -332,7 +364,10 @@ class CheckerPromptsTest {
       RoleOptions acceptance = RoleOptions.read(root.resolve("roles/acceptance"));
 
       CheckerReader.Run run =
-          prompts.accept("ABC-42", "/wt", "abc123", acceptance, AcceptanceVerdict.ACCEPT);
+          prompts.accept(
+              CheckerPrompts.CheckedDeploy.of("ABC-42", "/wt", "abc123"),
+              acceptance,
+              AcceptanceVerdict.ACCEPT);
 
       assertThat(run.shared())
           .contains("Read its `wiki/index.md` first")

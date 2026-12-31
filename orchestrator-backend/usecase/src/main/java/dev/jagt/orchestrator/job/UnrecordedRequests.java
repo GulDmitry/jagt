@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.merged;
+package dev.jagt.orchestrator.job;
 
 import dev.jagt.orchestrator.service.StateService;
 import dev.jagt.orchestrator.service.delivery.RequestsOwed;

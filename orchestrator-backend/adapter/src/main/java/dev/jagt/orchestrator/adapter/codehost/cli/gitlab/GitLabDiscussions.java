@@ -1,6 +1,6 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.api;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.api;
 
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;

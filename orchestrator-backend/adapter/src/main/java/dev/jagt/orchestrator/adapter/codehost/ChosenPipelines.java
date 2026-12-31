@@ -3,6 +3,7 @@ package dev.jagt.orchestrator.adapter.codehost;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.port.codehost.HostPipelines;
 import dev.jagt.orchestrator.service.ConfigService;
 import dev.jagt.orchestrator.service.OneLine;
@@ -69,5 +70,10 @@ abstract class ChosenPipelines implements HostPipelines {
       String project, String remoteUrl, String branch, String sha) {
     return read(
         project, (driver, host) -> driver.pipelines().onBranchSince(host, remoteUrl, branch, sha));
+  }
+
+  @Override
+  public Reading<DeployJob> deployJobOn(String project, String remoteUrl, String sha) {
+    return read(project, (driver, host) -> driver.pipelines().deployJobOn(host, remoteUrl, sha));
   }
 }

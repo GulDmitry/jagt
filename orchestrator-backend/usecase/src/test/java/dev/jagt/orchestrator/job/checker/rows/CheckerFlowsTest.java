@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.checker;
+package dev.jagt.orchestrator.job.checker.rows;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

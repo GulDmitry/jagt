@@ -3,6 +3,7 @@ job dev.jagt.orchestrator.adapter.assistant.reach.ClaudeMcpReach
 job dev.jagt.orchestrator.adapter.assistant.reach.LocalModelReach
 job dev.jagt.orchestrator.adapter.assistant.reach.McpConfigReach
 job dev.jagt.orchestrator.adapter.flows.RoleFolderReach
+job dev.jagt.orchestrator.job.MergedReadJob
 job dev.jagt.orchestrator.job.PointSweep
 job dev.jagt.orchestrator.job.checker.CheckerCheckJob
 job dev.jagt.orchestrator.job.checker.CheckerDeclineJob
@@ -21,7 +22,6 @@ job dev.jagt.orchestrator.job.housekeeping.WorktreeOrphanScanner
 job dev.jagt.orchestrator.job.master.MasterDeployJob
 job dev.jagt.orchestrator.job.master.MasterRepoJob
 job dev.jagt.orchestrator.job.master.MasterStopJob
-job dev.jagt.orchestrator.job.merged.MergedReadJob
 job dev.jagt.orchestrator.job.question.MasterQuestionJob
 job dev.jagt.orchestrator.job.reconcile.ReconcileJob
 job dev.jagt.orchestrator.job.refine.RefineJob

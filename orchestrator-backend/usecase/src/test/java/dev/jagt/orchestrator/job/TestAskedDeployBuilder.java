@@ -4,6 +4,7 @@ import dev.jagt.orchestrator.task.TaskState;
 import dev.jagt.orchestrator.task.TaskStateBuilder;
 import dev.jagt.orchestrator.task.TaskStatus;
 import dev.jagt.orchestrator.task.deploy.Deployment;
+import dev.jagt.orchestrator.task.repo.TaskRepo;
 import dev.jagt.orchestrator.task.stop.TaskStop;
 import java.util.List;
 import lombok.With;
@@ -26,6 +27,7 @@ public record TestAskedDeployBuilder(
 
   public TaskState build() {
     return TaskStateBuilder.of("proj", worktree, status)
+        .repos(List.of(TaskRepo.of("proj", worktree).withRemoteUrl("git@host:acme/shop.git")))
         .ticket(tb -> tb.alias(alias).ticketUrl(ticketUrl))
         .work(wb -> wb.stop(stop))
         .build()

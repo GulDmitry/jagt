@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.testing;
 
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.port.codehost.HostPipelines;
 import dev.jagt.orchestrator.task.deploy.FailedJob;
 import dev.jagt.orchestrator.task.observe.Observation;
@@ -48,6 +49,11 @@ public class FakeHostPipelines implements HostPipelines {
   public Reading<CommitPipeline> onBranchSince(
       String project, String remoteUrl, String branch, String sha) {
     return new Reading.Read<>(NONE);
+  }
+
+  @Override
+  public Reading<DeployJob> deployJobOn(String project, String remoteUrl, String sha) {
+    return new Reading.Gone<>();
   }
 
   static <T> Answer<T> said(T facts) {

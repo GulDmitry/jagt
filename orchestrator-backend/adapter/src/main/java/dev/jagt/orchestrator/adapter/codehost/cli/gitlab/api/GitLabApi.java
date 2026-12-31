@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
+package dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api;
 
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
@@ -8,15 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The {@code glab api} command of one project's endpoint. */
-final class GitLabApi {
+public final class GitLabApi {
 
   private GitLabApi() {}
 
-  static List<String> api(HostAddress address, String path) {
+  public static List<String> api(HostAddress address, String path) {
     return List.of("api", "--hostname", address.hostname(), "projects/" + encoded(address) + path);
   }
 
-  static List<String> api(HostAddress address, String flag, String method, String path) {
+  public static List<String> api(HostAddress address, String flag, String method, String path) {
     return List.of(
         "api",
         "--hostname",
@@ -26,18 +26,18 @@ final class GitLabApi {
         "projects/" + encoded(address) + path);
   }
 
-  static List<String> failedJobsOf(HostAddress pipeline) {
+  public static List<String> failedJobsOf(HostAddress pipeline) {
     return api(pipeline, "/pipelines/" + pipeline.id() + "/jobs?scope[]=failed&per_page=100");
   }
 
-  static List<String> openRequestsOf(HostAddress address, String branch) {
+  public static List<String> openRequestsOf(HostAddress address, String branch) {
     return api(
         address,
         "/merge_requests?state=opened&per_page=1&source_branch="
             + URLEncoder.encode(branch, StandardCharsets.UTF_8));
   }
 
-  static List<String> createRequest(HostAddress address, RequestDraft draft) {
+  public static List<String> createRequest(HostAddress address, RequestDraft draft) {
     List<String> command = new ArrayList<>(api(address, "-X", "POST", "/merge_requests"));
     command.addAll(
         List.of(
@@ -55,7 +55,7 @@ final class GitLabApi {
     return command;
   }
 
-  static String encoded(HostAddress address) {
+  private static String encoded(HostAddress address) {
     return URLEncoder.encode(address.project(), StandardCharsets.UTF_8);
   }
 }

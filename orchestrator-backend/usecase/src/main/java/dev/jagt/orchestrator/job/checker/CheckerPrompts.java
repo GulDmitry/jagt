@@ -52,24 +52,24 @@ public class CheckerPrompts {
     return tickets.of(taskId).map(TicketCriteria::count).orElse(0);
   }
 
-  public CheckerReader.Run accept(
-      String taskId, String worktree, String sha, RoleOptions acceptance, String step) {
+  public CheckerReader.Run accept(CheckedDeploy deploy, RoleOptions acceptance, String step) {
     String environments =
         acceptance.environments().stream()
             .map(CheckerPrompts::environment)
             .collect(Collectors.joining("\n"));
     String facts =
-        deployFact(taskId, sha)
+        deployFact(deploy.taskId(), deploy.sha())
+            + deploy.deployJobs()
             + "\nCheck it on:\n"
             + environments
             + flowsLine(acceptance)
-            + workspaceLine(acceptance, worktree, sha)
-            + ticketLine(taskId);
+            + workspaceLine(acceptance, deploy.worktree(), deploy.sha())
+            + ticketLine(deploy.taskId());
     return new CheckerReader.Run(
         acceptance.layout().fill(brief.text()),
         acceptance.layout().fill(brief.section(step)) + "\n\n" + facts,
-        Path.of(worktree),
-        sha,
+        Path.of(deploy.worktree()),
+        deploy.sha(),
         acceptance.model(),
         CheckerReach.of(acceptance),
         role.replies().answer().json(),
@@ -171,5 +171,17 @@ public class CheckerPrompts {
         + (environment.landed().isBlank()
             ? ""
             : " (the change is up when " + environment.landed() + " answers)");
+  }
+
+  /** What a checker is told of the deploy it reads; {@code deployJobs} is blank where none. */
+  public record CheckedDeploy(String taskId, String worktree, String sha, String deployJobs) {
+
+    public static CheckedDeploy of(String taskId, String worktree, String sha) {
+      return new CheckedDeploy(taskId, worktree, sha, "");
+    }
+
+    public CheckedDeploy withDeployJobs(String jobs) {
+      return new CheckedDeploy(taskId, worktree, sha, jobs);
+    }
   }
 }

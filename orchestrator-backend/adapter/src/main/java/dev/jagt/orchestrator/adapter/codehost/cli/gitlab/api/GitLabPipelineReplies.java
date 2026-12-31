@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
+package dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api;
 
 import dev.jagt.orchestrator.adapter.codehost.cli.BranchTip;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** What {@code glab} prints of a pipeline, read as jagt's own words. */
-final class GitLabPipelineReplies {
+public final class GitLabPipelineReplies {
 
   private static final String SUCCESS = "success";
   private static final Set<String> FAILED = Set.of("failed", "canceled", "canceling");
@@ -42,7 +42,7 @@ final class GitLabPipelineReplies {
 
   private GitLabPipelineReplies() {}
 
-  static boolean endedBeforeScript(String trace) {
+  public static boolean endedBeforeScript(String trace) {
     Set<String> opened =
         SECTION
             .matcher(trace)
@@ -52,7 +52,7 @@ final class GitLabPipelineReplies {
     return !opened.contains(SCRIPT) && opened.stream().anyMatch(BEFORE_SCRIPT::contains);
   }
 
-  static CommitPipeline pipeline(String output) {
+  public static CommitPipeline pipeline(String output) {
     JsonNode newest = JSON.readTree(output).path(0);
     return newest.isMissingNode()
         ? NO_PIPELINE
@@ -60,15 +60,15 @@ final class GitLabPipelineReplies {
             verdict(newest.path("status").asString("")), newest.path("web_url").asString(""));
   }
 
-  static BranchTip newest(String output) {
+  public static BranchTip newest(String output) {
     return new BranchTip(JSON.readTree(output).path(0).path("sha").asString(""), pipeline(output));
   }
 
-  static boolean mergeBaseIs(String output, String sha) {
+  public static boolean mergeBaseIs(String output, String sha) {
     return JSON.readTree(output).path("id").asString("").startsWith(sha);
   }
 
-  static List<FailedJob> jobs(String output) {
+  public static List<FailedJob> jobs(String output) {
     List<FailedJob> jobs = new ArrayList<>();
     JSON.readTree(output)
         .forEach(job -> {
@@ -83,7 +83,7 @@ final class GitLabPipelineReplies {
     return jobs;
   }
 
-  static Optional<String> requestWithExpiredArtifacts(String output) {
+  public static Optional<String> requestWithExpiredArtifacts(String output) {
     for (JsonNode job : JSON.readTree(output)) {
       Matcher ref = REQUEST_REF.matcher(job.path("ref").asString(""));
       if (EXPIRED_ARTIFACTS.equals(job.path("failure_reason").asString("")) && ref.matches()) {
@@ -93,11 +93,19 @@ final class GitLabPipelineReplies {
     return Optional.empty();
   }
 
-  static List<Bridge> failedBridges(String output) {
+  public static List<Bridge> succeededBridges(String output) {
+    return bridges(output, Set.of(SUCCESS));
+  }
+
+  public static List<Bridge> failedBridges(String output) {
+    return bridges(output, FAILED);
+  }
+
+  private static List<Bridge> bridges(String output, Set<String> statuses) {
     List<Bridge> bridges = new ArrayList<>();
     JSON.readTree(output)
         .forEach(bridge -> {
-          if (FAILED.contains(bridge.path("status").asString(""))) {
+          if (statuses.contains(bridge.path("status").asString(""))) {
             JsonNode child = bridge.path("downstream_pipeline");
             bridges.add(
                 new Bridge(
@@ -119,9 +127,9 @@ final class GitLabPipelineReplies {
     return RUNNING.contains(said) ? "running" : "unknown";
   }
 
-  record Bridge(String name, String pipelineId, String projectId) {
+  public record Bridge(String name, String pipelineId, String projectId) {
 
-    boolean hasChild() {
+    public boolean hasChild() {
       return !pipelineId.isBlank() && !projectId.isBlank();
     }
   }

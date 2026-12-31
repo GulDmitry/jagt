@@ -32,4 +32,10 @@ public interface HostPipelines {
    */
   Reading<CommitPipeline> onBranchSince(
       String project, String remoteUrl, String branch, String sha);
+
+  /**
+   * The deploy job green in a pipeline on a commit holding {@code sha} in the repository at {@code
+   * remoteUrl}, child pipelines searched; a host with none, or that names no job, is {@code Gone}.
+   */
+  Reading<DeployJob> deployJobOn(String project, String remoteUrl, String sha);
 }

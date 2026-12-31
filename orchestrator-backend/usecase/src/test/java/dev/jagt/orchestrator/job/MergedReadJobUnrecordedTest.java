@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.merged;
+package dev.jagt.orchestrator.job;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;

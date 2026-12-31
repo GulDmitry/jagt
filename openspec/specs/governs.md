@@ -68,6 +68,9 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | config-keys | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/config/source/keys/*` |
 | cost-per-accepted | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/task/usage/*` |
 | debug-reads | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
+| deploy-check | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/codehost/cli/github/GitHubDeployJobs.java` |
+| deploy-check | `orchestrator-backend/adapter/src/main/java/dev/jagt/orchestrator/adapter/codehost/cli/gitlab/api/*` |
+| deploy-check | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/checker/CheckerDeployJobs.java` |
 | deploy-check | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/deploy/*` |
 | deploy-on-approval | `orchestrator-backend/core/src/main/java/dev/jagt/orchestrator/flow/WithheldPrecondition.java` |
 | deploy-on-approval | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/command/builtin/TaskWithholding.java` |
@@ -89,7 +92,8 @@ The code and resource paths each capability's spec names, one glob per row. A re
 | git | `orchestrator-backend/surface/src/main/java/dev/jagt/orchestrator/surface/mcp/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/capability/ship/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/conflict/*` |
-| git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/merged/*` |
+| git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/MergedReadJob.java` |
+| git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/job/UnrecordedRequests.java` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/gate/git/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/git/*` |
 | git | `orchestrator-backend/usecase/src/main/java/dev/jagt/orchestrator/service/worktree/*` |

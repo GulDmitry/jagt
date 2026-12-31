@@ -84,7 +84,6 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `job/deploy` | usecase | deploy checks, pipelines and infra retries |
 | `job/host` | usecase | jobs about the install: keep-awake, the running-jar watch and the newer-release check |
 | `job/master` | usecase | the Master's deploy, repo, ship and stop jobs |
-| `job/merged` | usecase | the merged-request read, and the request a session opened that jagt never recorded |
 | `job/codereview` | usecase | the code reviewer: jobs, its model role, checkout, panel, the read before a ship |
 | `job/codereview/signals` | usecase | the ratings of its notes: likes, dislikes, resolutions, what the session answered |
 | `job/codereview/request` | usecase | one request's read: ledger, subject, note poster, ship readiness |
@@ -182,6 +181,7 @@ Every package of every module as it stands on disk, one line each; `PackagesTest
 | `adapter/codehost/cli` | adapter | the code-host CLIs' shared parts: address, answers, branch tip |
 | `adapter/codehost/cli/github` | adapter | the GitHub CLI and its commands |
 | `adapter/codehost/cli/gitlab` | adapter | the GitLab CLI and its commands |
+| `adapter/codehost/cli/gitlab/api` | adapter | the `glab api` commands, what they print and the deploy job they find |
 | `adapter/codehost/command` | adapter | the command driver: a project's own commands |
 | `adapter/codehost/notes` | adapter | the request notes drivers' shared parts: choice, command, offline |
 | `adapter/codehost/notes/github` | adapter | the GitHub request notes driver |

@@ -1,10 +1,12 @@
 package dev.jagt.orchestrator.adapter.codehost.cli.gitlab;
 
-import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.GitLabApi.api;
+import static dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi.api;
 
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAddress;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostAnswers;
 import dev.jagt.orchestrator.adapter.codehost.cli.HostCli;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabApi;
+import dev.jagt.orchestrator.adapter.codehost.cli.gitlab.api.GitLabPipelineReplies;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.service.OneLine;
 import dev.jagt.orchestrator.task.deploy.FailedJob;

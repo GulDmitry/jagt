@@ -1,4 +1,4 @@
-package dev.jagt.orchestrator.job.merged;
+package dev.jagt.orchestrator.job;
 
 import static dev.jagt.orchestrator.service.repo.TestRequestLabellingBuilder.requestLabelling;
 import static org.assertj.core.api.Assertions.assertThat;

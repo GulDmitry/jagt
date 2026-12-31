@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import dev.jagt.orchestrator.adapter.codehost.HostSettings;
 import dev.jagt.orchestrator.port.assistant.Answer;
 import dev.jagt.orchestrator.port.codehost.CommitPipeline;
+import dev.jagt.orchestrator.port.codehost.DeployJob;
 import dev.jagt.orchestrator.port.codehost.OpenThreads;
 import dev.jagt.orchestrator.port.codehost.RequestDraft;
 import dev.jagt.orchestrator.port.host.Problem;
@@ -73,6 +74,15 @@ class CommandPipelineTest {
     void branchIsNoFactsAndNoFailureForCommandThatReadsOneCommit() {
       Answer<CommitPipeline> answer =
           command.pipelines().onBranchSince(host, "git@anywhere:shop/web.git", "dev", "0123abc");
+
+      assertThat(answer.facts()).isEmpty();
+      assertThat(answer.failure()).isEmpty();
+    }
+
+    @Test
+    void deployJobIsNoFactsAndNoFailureForCommandThatNamesNoJob() {
+      Answer<DeployJob> answer =
+          command.pipelines().deployJobOn(host, "git@anywhere:shop/web.git", "0123abc");
 
       assertThat(answer.facts()).isEmpty();
       assertThat(answer.failure()).isEmpty();
