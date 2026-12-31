@@ -93,4 +93,52 @@ class HotSpotsTest {
 
     assertThat(top).extracting(HotSpots.Spot::line).containsExactly("Hot 1 3");
   }
+
+  @Test
+  void countsFamilyLineFollowedByCoAuthorParagraph(@TempDir Path root) throws Exception {
+    TestHistoryBuilder.in(root)
+        .commit(
+            HOT, RECENT, "fix\n\nDefect-family: B\n\nCo-Authored-By: A Person <a@example.test>");
+
+    List<HotSpots.Spot> top =
+        new HotSpots(root, new Git(root), NOW).topByFamilies();
+
+    assertThat(top.stream().flatMap(HotSpots.Spot::familyLines)).containsExactly("Hot B");
+  }
+
+  @Test
+  void countsFamilyLineEndingBodyWithoutFinalNewline(@TempDir Path root) throws Exception {
+    TestHistoryBuilder.in(root).commitVerbatim(HOT, RECENT, "fix\n\nDefect-family: B");
+
+    List<HotSpots.Spot> top =
+        new HotSpots(root, new Git(root), NOW).topByFamilies();
+
+    assertThat(top.stream().flatMap(HotSpots.Spot::familyLines)).containsExactly("Hot B");
+  }
+
+  @Test
+  void countsOneCommitOnceInEveryFamilyItNamesOtherThanFamilyL(@TempDir Path root)
+      throws Exception {
+    TestHistoryBuilder.in(root)
+        .commit(HOT, RECENT, "fix\n\nDefect-family: K\nDefect-family: H\nDefect-family: L");
+
+    List<HotSpots.Spot> top =
+        new HotSpots(root, new Git(root), NOW).topByFamilies();
+
+    assertThat(top).extracting(HotSpots.Spot::line).containsExactly("Hot 1 1");
+    assertThat(top.stream().flatMap(HotSpots.Spot::familyLines)).containsExactly("Hot H", "Hot K");
+  }
+
+  @Test
+  void countsOnlyFilesOfCommitWithFamilyLineOfItsOwn(@TempDir Path root) throws Exception {
+    String cold = "m/src/main/java/a/Cold.java";
+    TestHistoryBuilder.in(root)
+        .commit(cold, RECENT, "a fix carries Defect-family: B")
+        .commit(HOT, RECENT, FIX + "\n\n" + cold);
+
+    List<HotSpots.Spot> top =
+        new HotSpots(root, new Git(root), NOW).top();
+
+    assertThat(top).extracting(HotSpots.Spot::line).containsExactly("Hot 1 1");
+  }
 }

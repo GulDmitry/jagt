@@ -7,13 +7,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.gradle.api.GradleException;
@@ -24,6 +27,8 @@ public final class HotSpots {
   private static final Duration WINDOW = Duration.ofDays(30);
   private static final int TOP = 10;
   private static final String COMMIT_MARK = "\u0001";
+  private static final String BODY_END = "\u0002";
+  private static final Pattern DEFECT_FAMILY = Pattern.compile("^Defect-family: (.+)$");
   private static final Pattern MAIN_SOURCE =
       Pattern.compile(".*/src/main/java/.*(?<!package-info|module-info)\\.java");
 
@@ -89,13 +94,15 @@ public final class HotSpots {
             "--no-merges",
             "--since=" + since,
             "--name-only",
-            "--format=" + COMMIT_MARK + "%(trailers:key=Defect-family,valueonly,separator=%x2C)");
+            "--format=" + COMMIT_MARK + "%B" + BODY_END);
     Map<String, Integer> fixes = new HashMap<>();
     Map<String, SortedSet<String>> families = new HashMap<>();
     List<String> current = List.of();
-    for (String line : log) {
+    Iterator<String> lines = log.iterator();
+    while (lines.hasNext()) {
+      String line = lines.next();
       if (line.startsWith(COMMIT_MARK)) {
-        current = fixFamilies(line.substring(COMMIT_MARK.length()));
+        current = bodyFamilies(line.substring(COMMIT_MARK.length()), lines);
       } else if (!current.isEmpty()
           && MAIN_SOURCE.matcher(line).matches()
           && Files.isRegularFile(root.resolve(line))) {
@@ -126,6 +133,19 @@ public final class HotSpots {
               + since
               + "; fetch the last 30 days (git fetch --shallow-since)");
     }
+  }
+
+  private static List<String> bodyFamilies(String subject, Iterator<String> rest) {
+    List<String> body = new ArrayList<>(List.of(subject));
+    while (!body.getLast().endsWith(BODY_END)) {
+      body.add(rest.next());
+    }
+    return body.stream()
+        .map(line -> line.replace(BODY_END, ""))
+        .map(DEFECT_FAMILY::matcher)
+        .filter(Matcher::matches)
+        .flatMap(family -> fixFamilies(family.group(1)).stream())
+        .toList();
   }
 
   private static List<String> fixFamilies(String trailers) {

@@ -8,6 +8,7 @@ on [0251](0251-the-classes-the-fixes-return-to-are-named-at-every-release.md),
 ## Status
 
 Accepted 2026-12-23. Proposal P10 of the defect-record investigation (JAGT-823).
+Amended by [0392](0392-families-per-class-starts-at-the-count-its-corrected-read-measures.md): the number the row starts at.
 
 ## Context
 
