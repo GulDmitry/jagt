@@ -23,7 +23,7 @@ class RealWorkCorpusTest {
   void everyShippedCaseParses() {
     List<RealWorkCase> cases = RealWorkCorpus.shipped().cases();
 
-    assertThat(cases).hasSize(121);
+    assertThat(cases).hasSize(122);
   }
 
   @Test

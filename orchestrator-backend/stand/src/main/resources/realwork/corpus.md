@@ -1279,3 +1279,13 @@ end: SHIPPING
 dry: SHIPPING by
 red: JAGT-937
 spec: git: A new base is reported by the session
+
+## T10
+track: both
+projects: shelf-api
+ticket: LIB-319 — Rename the fine helper
+must: past a deploy: a deployed task's review fix ships and deploys again, and acceptance ends with one row per criterion plus the design row, read from the task's Artifacts list (JAGT-954, JAGT-955)
+end: DEPLOYED again, every acceptance row read
+dry: acceptance rows: criteria and design
+red: JAGT-954, JAGT-955
+spec: acceptance: Acceptance checks a deployed change against its ticket

@@ -36,7 +36,8 @@ class RealWorkCorpusFlowsTest {
             "deploy",
             "done",
             "artifacts",
-            "ship after a deploy");
+            "ship after a deploy",
+            "past a deploy");
   }
 
   @Test
