@@ -70,7 +70,7 @@ class SourceCyclesFitnessTest {
 
     var measurement =
         new PackageCyclesFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).containsExactly("cycle: app.alpha <-> app.beta");
   }
@@ -86,7 +86,7 @@ class SourceCyclesFitnessTest {
 
     var measurement =
         new ClassCyclesFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).containsExactly("cycle: app.job.Ping <-> app.job.Pong");
   }
@@ -103,7 +103,7 @@ class SourceCyclesFitnessTest {
 
     var measurement =
         new ClassCyclesFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -125,7 +125,7 @@ class SourceCyclesFitnessTest {
 
     var measurement =
         new ClassCyclesFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).containsExactly("cycle: app.flow.Ping <-> app.flow.Pong");
   }

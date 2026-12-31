@@ -59,7 +59,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items())
         .containsExactly("core/src/main/java/flow/Pricing.java decides on ProgressStep");
@@ -103,7 +103,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items())
         .containsExactly(
@@ -139,7 +139,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -163,7 +163,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -190,7 +190,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -214,7 +214,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -240,7 +240,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }
@@ -263,7 +263,7 @@ class TableOwnersFitnessTest {
 
     Measurement measurement =
         new TableOwnersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items()).isEmpty();
   }

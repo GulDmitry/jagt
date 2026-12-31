@@ -30,7 +30,7 @@ class ScanEngineSizedTest {
                 .select("measure", "lines")
                 .limit(2)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(3);
     assertThat(found.items()).containsExactly("3 a.md");
@@ -47,11 +47,11 @@ class ScanEngineSizedTest {
             new TestFitnessFunctionBuilder()
                 .select("glob", "*.java")
                 .select("except", "Excepted.java")
-                .select("per", "file")
-                .select("measure", "lines")
                 .limit(2)
+                .select("measure", "lines")
+                .select("per", "file")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(3);
     assertThat(found.items()).containsExactly("3 Big.java");
@@ -67,7 +67,7 @@ class ScanEngineSizedTest {
                 .select("per", "file")
                 .select("glob", "*.md")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(3);
     assertThat(found.items()).containsExactly("matches no file: *.md");
@@ -82,7 +82,7 @@ class ScanEngineSizedTest {
                 .select("per", "line")
                 .select("regex", "word")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("matches no file: *.md");
   }
@@ -92,7 +92,7 @@ class ScanEngineSizedTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("glob", "*.tmp").select("per", "name").build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).isEmpty();
   }

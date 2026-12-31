@@ -84,7 +84,7 @@ class ArchUnitEngineMembersTest {
                 .select("static", true)
                 .select("mutable", true)
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items())
         .hasSize(2)
@@ -100,7 +100,7 @@ class ArchUnitEngineMembersTest {
                 .select("kind", "method")
                 .select("annotated", "fitness.archunit.sample.Marked")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("fitness.archunit.sample.Counting.tick()");
   }
@@ -112,7 +112,7 @@ class ArchUnitEngineMembersTest {
             new TestFitnessFunctionBuilder()
                 .select("calls", "java.time.ZoneId.systemDefault")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).hasSize(1).allMatch(item -> item.contains("Clocked.zone"));
   }
@@ -124,7 +124,7 @@ class ArchUnitEngineMembersTest {
             new TestFitnessFunctionBuilder()
                 .select("calls", "java.time.ZoneId.systemDefault, java.time.LocalDate.now")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items())
         .hasSize(2)
@@ -140,7 +140,7 @@ class ArchUnitEngineMembersTest {
                 .select("calls", "java.time.*.now")
                 .select("without", "java.time.Clock")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).hasSize(1).allMatch(item -> item.contains("Clocked.today"));
   }
@@ -155,7 +155,7 @@ class ArchUnitEngineMembersTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("calls", call).select("except", except).build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).isEmpty();
   }
@@ -168,7 +168,7 @@ class ArchUnitEngineMembersTest {
                 .select("calls", "java.time.ZoneId.systemDefault")
                 .select("except", "Counting,Other")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).singleElement().asString().contains("Clocked.zone");
   }
@@ -181,7 +181,7 @@ class ArchUnitEngineMembersTest {
                 .select("calls", "java.time.ZoneId.systemDefault")
                 .select("except", "elsewhere..")
                 .build(),
-            new Project(root, "fitness", List.of("all"), Map.of()));
+            new Project(root, "fitness", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).singleElement().asString().contains("Clocked.zone");
   }

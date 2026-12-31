@@ -29,7 +29,7 @@ class ScanEngineMeasuresTest {
                 .select("regex", "(?m)^## [a-z-]+$")
                 .limit(2)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("3 a.md ## step-one");
   }
@@ -47,7 +47,7 @@ class ScanEngineMeasuresTest {
                 .select("regex", "^[^|]")
                 .limit(4)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(6);
     assertThat(found.items()).containsExactly("6 a.md: abcdef");
@@ -65,7 +65,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "words")
                 .limit(5)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("6 a.md: One two three four five six.");
   }
@@ -82,7 +82,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "comment-percent")
                 .limit(15)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(50);
     assertThat(found.items()).containsExactly("50 2 comment lines in 4");
@@ -102,7 +102,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "cognitive-complexity")
                 .limit(2)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isEqualTo(3);
     assertThat(found.items()).singleElement().asString().startsWith("3 A.java");
@@ -124,7 +124,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "tokens")
                 .limit(20)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.value()).isGreaterThan(20);
     assertThat(found.items()).singleElement().asString().contains("A.java", "B.java");
@@ -145,7 +145,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "mocked-types")
                 .limit(2)
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("3 T.java [A, B, C]");
   }
@@ -167,7 +167,7 @@ class ScanEngineMeasuresTest {
                 .select("measure", "classes")
                 .limit(1)
                 .build(),
-            new Project(root, "a", List.of("all"), Map.of()));
+            new Project(root, "a", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("2 b");
   }

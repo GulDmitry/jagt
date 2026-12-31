@@ -22,7 +22,7 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("adapter/src/test/java"));
     Files.createDirectories(root.resolve("adapter/src/main/java"));
 
-    assertThat(SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "test"))
+    assertThat(SourceRoots.of(new Project(root, "", List.of("all"), Map.of(), Map.of()), "test"))
         .containsExactly(root.resolve("adapter/src/test/java"), root.resolve("src/e2e/java"));
   }
 
@@ -40,7 +40,9 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/evalSupport/java"));
     Files.createDirectories(root.resolve("src/e2e/java"));
 
-    assertThat(SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "main,evalSupport"))
+    assertThat(
+            SourceRoots.of(
+                new Project(root, "", List.of("all"), Map.of(), Map.of()), "main,evalSupport"))
         .containsExactly(root.resolve("src/evalSupport/java"), root.resolve("src/main/java"));
   }
 
@@ -49,7 +51,8 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/main/java"));
 
     assertThatThrownBy(() ->
-            SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "main,evalSuport"))
+            SourceRoots.of(
+                new Project(root, "", List.of("all"), Map.of(), Map.of()), "main,evalSuport"))
         .isInstanceOf(FitnessConfigException.class);
   }
 
@@ -59,7 +62,7 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/e2e/java"));
     Files.createDirectories(root.resolve("adapter/src/boardTest/java"));
 
-    assertThat(SourceRoots.of(new Project(root, "", List.of("all"), Map.of()), "all"))
+    assertThat(SourceRoots.of(new Project(root, "", List.of("all"), Map.of(), Map.of()), "all"))
         .containsExactly(
             root.resolve("adapter/src/boardTest/java"),
             root.resolve("src/e2e/java"),
@@ -71,7 +74,7 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/main/java"));
     Files.createDirectories(root.resolve("src/e2e/java"));
 
-    assertThat(SourceRoots.of(new Project(root, "", List.of("main"), Map.of()), "all"))
+    assertThat(SourceRoots.of(new Project(root, "", List.of("main"), Map.of(), Map.of()), "all"))
         .containsExactly(root.resolve("src/main/java"));
   }
 
@@ -81,7 +84,7 @@ class SourceRootsTest {
     Files.createDirectories(root.resolve("src/e2e/java"));
 
     assertThatThrownBy(
-            () -> SourceRoots.of(new Project(root, "", List.of("main"), Map.of()), "e2e"))
+            () -> SourceRoots.of(new Project(root, "", List.of("main"), Map.of(), Map.of()), "e2e"))
         .isInstanceOf(FitnessConfigException.class);
   }
 }

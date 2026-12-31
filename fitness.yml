@@ -11,6 +11,33 @@ project:
     adapter: { exposes: ["dev.jagt.orchestrator.adapter.replay", "dev.jagt.orchestrator.adapter.agent.trust", "dev.jagt.orchestrator.adapter.process", "dev.jagt.orchestrator.adapter.host"] }
     surface: { exposes: [] }
     stand: { exposes: [] }
+  contexts:
+    task-orchestration: { kind: core, packages: [flow, "flow.capability..", "flow.view..", "flow.session..", "flow.role..", port, task, "task.launch..", "task.observe..", "task.plan..", "task.turn..", "task.stop..", capability, "capability.done..", "capability.stop..", "job.reconcile..", "job.stop..", service, "service.journal..", "service.launch..", "service.plan..", "service.report..", "service.task..", "service.turn..", "service.stop.."], capabilities: [task-flow, task-writes, task-start, attention, task-stops, unattended-work] }
+    message-gateway: { kind: supporting, packages: ["protocol.."], capabilities: [protocol, cases] }
+    delivery: { kind: supporting, packages: ["flow.deploy..", "flow.repo..", "flow.source..", "port.codehost", "task.deploy..", "capability.code..", "capability.deploy..", "capability.ship..", "job.conflict..", "job.deploy..", "job.merged..", "service.delivery..", "service.deploy..", "service.git..", "adapter.diagram.."], capabilities: [git, revert, deploy-check, deploy-on-approval, infra-wait, spec-changes] }
+    workspace: { kind: supporting, packages: ["port.worktree..", "task.repo..", "capability.repo..", "service.repo..", "service.worktree..", "adapter.worktree.."], capabilities: [repo-attach] }
+    review: { kind: supporting, packages: ["port.codehost.review..", "task.review..", "job.review..", "service.review..", "service.round.."], capabilities: [review, review-actors] }
+    session-runtime: { kind: supporting, packages: ["port.agent..", "port.terminal..", "task.session..", "task.instruction..", "capability.session..", "job.idlesession..", "job.session..", "service.presence..", "service.relay..", "service.session.."], capabilities: [runtime, session-host, session-stream, session-brief, cold-prompts, instruction-ledger, agent-seams] }
+    guarding: { kind: supporting, packages: ["port.reach..", "service.gate..", "service.reach.."], capabilities: [guards, git-trust] }
+    usage-and-cost: { kind: supporting, packages: ["task.usage..", "command.stats..", "job.usage..", "service.usage.."], capabilities: [usage-limits, unpriced-cost] }
+    tracker-sync: { kind: supporting, packages: ["task.ticket..", "job.tracker.."], capabilities: [tracker-events] }
+    notification: { kind: generic, packages: ["port.channel..", "notify.."], capabilities: [notification-routing] }
+    model-gateway: { kind: generic, packages: ["port.assistant..", "service.assistant.."], capabilities: [judgement-resilience] }
+    statechart-engine: { kind: generic, packages: ["dev.jagt.statechart.."], capabilities: [statechart] }
+    release-and-install: { kind: generic, packages: ["service.release..", "adapter.release.."], capabilities: [release-artifacts, server-environment] }
+    board: { kind: layer, packages: [command, "command.activity..", "command.builtin..", "surface.board..", "surface.mcp..", "surface.agent.."], capabilities: [board, board-app, board-workspace, board-verbs, board-diff, board-judgement, board-settings, board-security, oidc-login] }
+    config-and-startup: { kind: layer, packages: ["config..", "startup..", "service.project..", "service.role..", "command.workspace..", "adapter.instance..", "adapter.values.."], capabilities: [project-setup, config-keys, startup, instances] }
+    host-and-os: { kind: layer, packages: ["dev.jagt.orchestrator", "port.host..", "port.telemetry..", job, "job.scheduler..", "job.host..", "job.housekeeping..", "job.telemetry..", "command.host..", "service.log..", adapter, "adapter.host..", "adapter.process..", "adapter.macos..", "adapter.linux..", "adapter.telemetry..", "surface.ui.."], capabilities: [platform, supervisor, readiness, shutdown, debug-reads, archives] }
+    build-governance: { kind: layer, packages: ["stand..", "guard..", "dev.jagt.gradle..", "technical..", "fitness.."], capabilities: [principles, engineering, fitness, test-gates, test-selection, board-test, stand-engines] }
+    roles: { kind: family, packages: ["task.master..", "task.acceptance..", "command.master..", "job.master..", "job.question..", "job.verdict..", "job.checker..", "job.codereview..", "job.refine..", "job.triage..", "service.master..", "service.scenario..", "adapter.flows.."], capabilities: [master, acceptance, acceptance-probes, acceptance-workspace, code-review, refine, refine-change, refine-requests] }
+    jobs: { kind: family, packages: ["job.custom.."], capabilities: [] }
+    agent-providers: { kind: family, packages: ["adapter.agent..", "adapter.replay.."], capabilities: [] }
+    trackers: { kind: family, packages: ["adapter.tracker.."], capabilities: [] }
+    code-hosts: { kind: family, packages: ["adapter.codehost.."], capabilities: [] }
+    channels: { kind: family, packages: ["adapter.channel.."], capabilities: [] }
+    terminals: { kind: family, packages: ["adapter.tmux..", "adapter.herdr..", "adapter.terminal.."], capabilities: [] }
+    model-readers: { kind: family, packages: ["adapter.assistant.."], capabilities: [] }
+    shared-kernel: { kind: kernel, packages: ["task.text.."], capabilities: [] }
 technical:
   maintainability:
     modularity:

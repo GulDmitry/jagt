@@ -6,6 +6,7 @@ import fitness.core.Direction;
 import fitness.core.FakeEngine;
 import fitness.core.FitnessFunction;
 import fitness.core.Project;
+import fitness.core.Project.Context;
 import fitness.core.Threshold;
 import java.nio.file.Path;
 import java.util.List;
@@ -116,11 +117,40 @@ class FitnessLoaderAcceptsTest {
   }
 
   @Test
+  @Tag("scenario:fitness/a-valid-block")
+  void readsHomeWithItsKindPackagesAndCapabilities() {
+    FitnessConfig config =
+        loader.parse(
+            "schema: 1\nproject: { contexts: { a: { kind: kernel, packages: [x.., y], "
+                + "capabilities: [c] } } }",
+            Path.of("."));
+
+    assertThat(config.project().contexts())
+        .containsExactly(Map.entry("a", new Context("kernel", List.of("x..", "y"), List.of("c"))));
+  }
+
+  @Test
+  void readsHomeWithNeitherPackagesNorCapabilitiesAsTwoEmptyLists() {
+    FitnessConfig config =
+        loader.parse("schema: 1\nproject: { contexts: { a: { kind: family } } }", Path.of("."));
+
+    assertThat(config.project().contexts().get("a").packages()).isEmpty();
+    assertThat(config.project().contexts().get("a").capabilities()).isEmpty();
+  }
+
+  @Test
+  void loadsFileWithNoContextsKeyWithEmptyMap() {
+    FitnessConfig config = loader.parse("schema: 1\nproject: { basePackage: a.b }", Path.of("."));
+
+    assertThat(config.project().contexts()).isEmpty();
+  }
+
+  @Test
   void resolvesTheProjectRootAgainstTheFilesDirectory() {
     FitnessConfig config =
         loader.parse("schema: 1\nproject: { root: .., basePackage: a.b }", Path.of("/x/y"));
 
     assertThat(config.project())
-        .isEqualTo(new Project(Path.of("/x"), "a.b", List.of("all"), Map.of()));
+        .isEqualTo(new Project(Path.of("/x"), "a.b", List.of("all"), Map.of(), Map.of()));
   }
 }

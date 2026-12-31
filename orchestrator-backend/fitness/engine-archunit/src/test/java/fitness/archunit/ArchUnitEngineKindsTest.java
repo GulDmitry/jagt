@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 class ArchUnitEngineKindsTest {
 
   private final ArchUnitEngine engine = new ArchUnitEngine();
-  private final Project project = new Project(Path.of("."), "fitness", List.of("all"), Map.of());
+  private final Project project =
+      new Project(Path.of("."), "fitness", List.of("all"), Map.of(), Map.of());
 
   @Test
   void listsOneConcreteClassButNeitherAnAbstractOneNorAnInterface() {

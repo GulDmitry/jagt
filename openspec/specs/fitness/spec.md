@@ -20,8 +20,7 @@ a `regex` that does not compile. Each cause has its own test.
 #### Scenario: A scan function lacking what it measures with
 - **WHEN** a scan function is `per: line` without `regex`, holds neither `glob` nor `set`, or sizes with a `per` and `measure` that do not pair
 - **THEN** loading fails with a `FitnessConfigException` naming the missing or unsupported selector
-- **WHEN** a scan function holds `regex: "("`
-- **THEN** loading fails with a `FitnessConfigException` naming the `regex` key
+- **WHEN** a scan function holds `regex: "("` **THEN** loading fails with a `FitnessConfigException` naming the `regex` key
 
 ### Requirement: Every section sits in the reserved tree
 `fitness.yml` SHALL hold only `schema`, `extends`, `project` and the reserved tree: the book's four dimensions, then the ISO/IEC 25010
@@ -33,8 +32,7 @@ and 25012 characteristic and subcharacteristic names. A reserved section may be 
 - **WHEN** a fitness function holds a `governs` value outside the closed list
 - **THEN** loading fails with a `FitnessConfigException` naming the value
 #### Scenario: An empty reserved section
-- **WHEN** a subcharacteristic holds no fitness function
-- **THEN** loading succeeds and the section stays in the report as empty
+- **WHEN** a subcharacteristic holds no fitness function **THEN** loading succeeds and the section stays in the report as empty
 - **WHEN** a fitness function sits on a dimension or a characteristic
 - **THEN** loading fails with a `FitnessConfigException` naming the fitness function
 
@@ -43,8 +41,7 @@ Every fitness function SHALL yield a measured number against a threshold with a 
 The report SHALL name the id, the value, the threshold with its direction and every item. A counted kind below its stored number fails
 asking to lower it ([0176](../../../docs/decisions/0176-every-kind-has-a-ceiling.md)), whoever measures it, unless the row holds `ratchet: false`.
 #### Scenario: A fitness function fails
-- **WHEN** a `max 0` fitness function measures two items
-- **THEN** the report names its id, value 2, `max 0` and both items
+- **WHEN** a `max 0` fitness function measures two items **THEN** the report names its id, value 2, `max 0` and both items
 #### Scenario: A counted kind falls below its number
 - **WHEN** a counted row, measured by a scan or by a build tool, measures fewer items than its stored number
 - **THEN** it fails naming the row and asking to lower the number to the measured one
@@ -63,13 +60,11 @@ A fitness function only jagt's domain can say SHALL be a Java class implementing
 The config holds no script. A `Fitness` class sits in the package `<dimension>.<characteristic>.<subcharacteristic>` of its section.
 Its row MAY carry `except`, the names of the files the class leaves out, which the class reads.
 #### Scenario: A fitness function found by id
-- **WHEN** a fitness function names `fitness: RingsFitness` and a provider carries that id
-- **THEN** the class runs and its items fill the report
+- **WHEN** a function names `fitness: RingsFitness` and a provider carries that id **THEN** the class runs and its items fill the report
 #### Scenario: A coded fitness function leaves a file out
 - **WHEN** a `Fitness` row holds `except: "Invocation"` **THEN** loading keeps it and the class gets it as a selector
 #### Scenario: A class in the wrong package
-- **WHEN** a `Fitness` class sits in a package other than its section's
-- **THEN** the structure check fails naming the class and the section
+- **WHEN** a `Fitness` class sits in a package other than its section's **THEN** the structure check fails naming the class and the section
 
 ### Requirement: A missing engine, library or tool fails the load
 A fitness function whose engine, library or tool is neither on the classpath nor installed SHALL fail the load, unless it is `optional`.
@@ -83,8 +78,7 @@ A provider that cannot load fails as `PROVIDER_FAILED`, a name served twice as `
 - **WHEN** a services file names a provider class that is absent or whose initialisation throws
 - **THEN** loading fails with `PROVIDER_FAILED` naming the service, with the cause attached
 #### Scenario: A name served twice
-- **WHEN** two providers carry one engine name or one `Fitness` id
-- **THEN** loading fails with `DUPLICATE_ENGINE` or `DUPLICATE_ID` naming it
+- **WHEN** two providers carry one engine name or one `Fitness` id **THEN** loading fails with `DUPLICATE_ENGINE` or `DUPLICATE_ID` naming it
 #### Scenario: A tool is missing
 - **WHEN** a fitness function needs a tool that is not installed and is not `optional`
 - **THEN** loading fails with `MISSING_TOOL` naming the fitness function and the tool
@@ -96,8 +90,7 @@ A function a suite run measures SHALL print its threshold and the last value a c
 #### Scenario: A block is given
 - **WHEN** the task gets one block of the reserved tree **THEN** only that block's fitness functions run
 #### Scenario: A suite-measured function was never measured
-- **WHEN** a function is measured by a suite run and no check has measured it
-- **THEN** the task prints its threshold and `no value yet`
+- **WHEN** a function is measured by a suite run and no check has measured it **THEN** the task prints its threshold and `no value yet`
 #### Scenario: A suite-measured function was measured
 - **WHEN** a check measured the function at 5 **THEN** the task prints its threshold and `last value 5`
 
@@ -111,8 +104,7 @@ A value the library needs from the project SHALL be a key of its Gradle extensio
 ### Requirement: A declared scan fitness function may leave files out
 A scan function with `except` SHALL leave out every file whose path below the root matches one of its comma-separated globs.
 #### Scenario: A file matches the except glob
-- **WHEN** a tracked file lies under a path the function's `except` names
-- **THEN** the file is not scanned and no item names it
+- **WHEN** a tracked file lies under a path the function's `except` names **THEN** the file is not scanned and no item names it
 
 ### Requirement: A module is reached only through its exposed packages
 `project.modules` SHALL map each Gradle module's directory to its `exposes` list of package patterns, `..` for every package.
@@ -124,15 +116,13 @@ outside its exposed packages. Each item names both modules and both types. A cla
 #### Scenario: A module exposing every package
 - **WHEN** the referenced module exposes `..` **THEN** no item is counted for it
 #### Scenario: A module without an exposes list
-- **WHEN** a module under `project.modules` holds no `exposes`
-- **THEN** loading fails with a `FitnessConfigException` naming the module
+- **WHEN** a module under `project.modules` holds no `exposes` **THEN** loading fails with a `FitnessConfigException` naming the module
 
 ### Requirement: A function measuring an empty selection fails
 A `max` scan function checking the text, size or presence of the files it selects SHALL fail when the selection holds no file.
 A function listing the selected files themselves is not checked.
 #### Scenario: A size function matching no file
-- **WHEN** a function sizing files by `glob` finds none
-- **THEN** it fails with an item saying the glob matches no file
+- **WHEN** a function sizing files by `glob` finds none **THEN** it fails with an item saying the glob matches no file
 #### Scenario: A listing of files
 - **WHEN** a `max 0` function lists the files its glob matches and none exists **THEN** it passes
 
@@ -140,8 +130,7 @@ A function listing the selected files themselves is not checked.
 `project.sourceSets` SHALL name the source sets a function's `set` may select, `all` for every source set of every module.
 A `set` naming a source set outside them fails the load.
 #### Scenario: All source sets
-- **WHEN** `project.sourceSets` is `all` and a function holds `set: all`
-- **THEN** every source root of every module is selected
+- **WHEN** `project.sourceSets` is `all` and a function holds `set: all` **THEN** every source root of every module is selected
 #### Scenario: A listed source set
 - **WHEN** `project.sourceSets` lists only `main` and a function holds `set: e2e`
 - **THEN** loading fails with a `FitnessConfigException` naming the `set` key
@@ -163,8 +152,7 @@ The `ToolFailureException` names the tool, the exit code and the error stream. T
 #### Scenario: The tool crashes
 - **WHEN** the scanner exits with 127 **THEN** the check fails with a `ToolFailureException` naming the exit code
 #### Scenario: The tool logs to its error stream
-- **WHEN** the scanner exits 0 and writes `scanning` to its error stream
-- **THEN** the check measures the findings it printed
+- **WHEN** the scanner exits 0 and writes `scanning` to its error stream **THEN** the check measures the findings it printed
 
 ### Requirement: The merged coverage report reads only the modules this build runs
 The report behind `test-reach` SHALL read only modules whose `test` task is in the graph, and run only when each measured module's is.
@@ -198,3 +186,15 @@ so do a new row, a falling `max` and a rising `min`. The test gate runs it.
 - **THEN** `fitnessRaises` fails naming the row and both numbers
 #### Scenario: A raise names a new record
 - **WHEN** the raise changes `decision:` to a number whose record exists **THEN** `fitnessRaises` passes
+
+### Requirement: project.contexts declares the homes of the code
+`project.contexts` SHALL map each home's name to a `kind` (`core`, `supporting`, `generic`, `layer`, `family` or `kernel`)
+and optional `packages` and `capabilities` lists of non-blank patterns. `a.b` names package `a.b` only, `a.b..` it and every package below.
+#### Scenario: A home holds a key outside its three
+- **WHEN** a home holds a key other than those three **THEN** loading fails naming `project.contexts.<home>.<key>`
+#### Scenario: A home lacks its kind or names an unknown one
+- **WHEN** a home has no `kind` or one outside the six **THEN** loading fails naming `project.contexts.<home>.kind`
+#### Scenario: A pattern list holds a blank pattern or a wrong type
+- **WHEN** a list is no list or holds a blank text **THEN** loading fails naming `project.contexts.<home>.packages` or `.capabilities`
+#### Scenario: A valid block
+- **WHEN** a home of kind `kernel` holds a package pattern, or no `contexts` key exists **THEN** loading keeps it, or an empty map

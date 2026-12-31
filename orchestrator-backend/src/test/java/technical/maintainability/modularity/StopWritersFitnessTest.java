@@ -47,7 +47,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items)
@@ -72,7 +72,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items)
@@ -96,7 +96,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items).contains("STALLED: LoopBreaker builds it without its StopRow");
@@ -112,7 +112,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items).noneMatch(item -> item.contains("without its StopRow"));
@@ -134,7 +134,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items).contains("Eager builds a TaskStop outside StepPolicy");
@@ -154,7 +154,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items).noneMatch(item -> item.contains("builds a TaskStop"));
@@ -172,7 +172,7 @@ class StopWritersFitnessTest {
 
     List<String> items =
         new StopWritersFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()))
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()))
             .items();
 
     assertThat(items)

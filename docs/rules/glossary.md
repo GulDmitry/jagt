@@ -16,8 +16,7 @@ Sources: Harel, *Statecharts: A Visual Formalism for Complex Systems* (1987); W3
 |------|------------|
 | statechart | the states, transitions and data model of one machine, stepped by events |
 | state | a situation in which the machine waits for an event |
-| atomic state | a state with no child states |
-| compound state | a state with child states, exactly one of which is active while it is |
+| atomic / compound state | a state with no child states / one with child states, exactly one of which is active while it is |
 | parallel state | a state whose child regions are all active at once |
 | orthogonal region | one of a parallel state's independent children |
 | initial pseudostate | the default child a compound state enters |
@@ -31,8 +30,7 @@ Sources: Harel, *Statecharts: A Visual Formalism for Complex Systems* (1987); W3
 | do-activity | work that runs for as long as a state is active |
 | external / internal transition | one that exits its source and enters its target, even when they are one state / one that runs its actions and neither exits nor enters its source |
 | configuration | the set of states active at one moment |
-| microstep | the execution of one set of enabled transitions |
-| macrostep | the microsteps one external event causes, internal events included, until none is enabled |
+| microstep / macrostep | the execution of one set of enabled transitions / the microsteps one external event causes, internal events included, until none is enabled |
 | internal event | an event raised by an action, processed before the next external event |
 | In() predicate | a guard reading whether another state is active |
 | data model | the data beside the configuration that guards and actions read |
@@ -48,15 +46,10 @@ Sources: Ford, Parsons, Kua, Sadalage, *Building Evolutionary Architectures*, 2n
 |------|------------|
 | fitness function | any mechanism that provides an objective integrity assessment of some architectural characteristic(s) |
 | architectural characteristic | a quality the architecture must keep; ISO/IEC 25010 names them as characteristic and subcharacteristic |
-| atomic / holistic | the function runs against one context / against a shared context of several |
-| triggered / continual / temporal | runs on an event / runs constantly / runs on a schedule |
-| static / dynamic | its threshold is fixed / shifts with context |
-| automated / manual | a machine runs it / a person does |
-| intentional / emergent | defined at the start / found as the system evolves |
+| atomic / holistic · triggered / continual / temporal · static / dynamic · automated / manual · intentional / emergent | the function runs against one context / against a shared context of several · on an event / constantly / on a schedule · its threshold is fixed / shifts with context · a machine runs it / a person does · defined at the start / found as the system evolves |
 | ratchet | *jagt's own*: a counted threshold that only falls ([0176](../decisions/0176-every-kind-has-a-ceiling.md)) |
 | reach | *jagt's own*: whether a fitness function is `generic`, shipped in the library's `defaults.yml`, or `project`, declared or coded by the project |
-| declared fitness function | *jagt's own*: one entry of `fitness.yml`, measured by an engine |
-| coded fitness function | *jagt's own*: a fitness function a project writes as a Java class implementing `Fitness`, found by id |
+| declared / coded fitness function | *jagt's own*: one entry of `fitness.yml`, measured by an engine / one a project writes as a Java class implementing `Fitness`, found by id |
 | engine | *jagt's own*: the code that measures every declared fitness function of one kind, such as ArchUnit or file scanning |
 | measurement | *jagt's own*: the value and the items a fitness function yields |
 | threshold | *jagt's own*: the number and the direction, `max` or `min`, a measurement is held to |
@@ -68,15 +61,21 @@ Sources: Ford, Parsons, Kua, Sadalage, *Building Evolutionary Architectures*, 2n
 | exposed package | *jagt's own*: a package of a module that other modules may reference; the rest is the module's inside ([0211](../decisions/0211-a-module-is-reached-only-through-its-exposed-packages.md)) |
 | report | *jagt's own*: a fitness function's id, value, threshold with its direction and every item, printed when it fails |
 
-## Ports and adapters
+## Ports, adapters and bounded contexts
 
-Source: Cockburn, *Hexagonal Architecture* (2005).
+Sources: Cockburn, *Hexagonal Architecture* (2005); Evans, *Domain-Driven Design* (2003).
 
 | term | definition |
 |------|------------|
 | port | an interface the application defines for a conversation with the outside |
 | adapter | the code that converts between a port and one technology |
 | ring | *jagt's own*: a Gradle module or package set at one distance from the centre ([`ARCHITECTURE.md`](../../ARCHITECTURE.md#the-rings)) |
+| bounded context | a boundary inside which one model and its words hold |
+| published language | a documented language through which contexts exchange messages |
+| anti-corruption layer | a translation layer that keeps one context's model out of another's |
+| home | *jagt's own*: one entry of `project.contexts` of `fitness.yml`, owning package patterns: a bounded context, technical layer, plug-in family or the shared kernel ([0391](../decisions/0391-the-code-is-divided-into-homes-declared-in-fitness-yml.md)) |
+| technical layer | *jagt's own*: a home holding no task rule: drivers, host, configuration or build-time code |
+| plug-in family | *jagt's own*: a home of interchangeable implementations of one core contract, such as roles, trackers or terminals |
 
 ## Sagas and control loops
 

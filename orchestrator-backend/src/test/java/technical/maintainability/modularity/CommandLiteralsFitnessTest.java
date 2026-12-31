@@ -57,7 +57,7 @@ class CommandLiteralsFitnessTest {
 
     var measurement =
         new CommandLiteralsFitness()
-            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of()));
+            .measure(FUNCTION, new Project(backend, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(measurement.items())
         .satisfiesExactly(

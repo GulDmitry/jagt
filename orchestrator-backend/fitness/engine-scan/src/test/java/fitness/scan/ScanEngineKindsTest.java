@@ -36,7 +36,7 @@ class ScanEngineKindsTest {
                 .select("requires", "package-info.java")
                 .select("regex", "@NullMarked")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("src/main/java/b", "src/main/java/c");
   }
@@ -67,7 +67,7 @@ class ScanEngineKindsTest {
                 .select("per", "test")
                 .select("measure", "assertionless")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("SampleTest.forgets");
   }
@@ -90,7 +90,7 @@ class ScanEngineKindsTest {
                 .select("per", "file")
                 .select("regex", "(?m)^<{7} ")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("kept.txt");
   }
@@ -114,7 +114,7 @@ class ScanEngineKindsTest {
                 .select("regex", "(?m)^<{7} ")
                 .select("except", "vendor/**")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("own.txt");
   }
@@ -140,7 +140,7 @@ class ScanEngineKindsTest {
                 .select("glob", "../**/*.sh")
                 .select("per", "file")
                 .build(),
-            new Project(root.resolve("app"), "", List.of("all"), Map.of()));
+            new Project(root.resolve("app"), "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactlyInAnyOrder("../run.sh", "deep/tool.sh");
   }
@@ -163,7 +163,7 @@ class ScanEngineKindsTest {
                 .select("per", "file")
                 .select("machine", "paths")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("leaky.txt");
   }

@@ -28,7 +28,8 @@ class ModuleIsolationTest {
             Path.of(".."),
             "fitness",
             List.of("all"),
-            Map.of("core", List.of(), "engine-archunit", List.of()));
+            Map.of("core", List.of(), "engine-archunit", List.of()),
+            Map.of());
 
     Measurement found = engine.measure(function, project);
 
@@ -45,7 +46,8 @@ class ModuleIsolationTest {
             "fitness",
             List.of("all"),
             Map.of(
-                "core", List.of("fitness.core", "fitness.core.run"), "engine-archunit", List.of()));
+                "core", List.of("fitness.core", "fitness.core.run"), "engine-archunit", List.of()),
+            Map.of());
 
     Measurement found = engine.measure(function, project);
 
@@ -59,7 +61,8 @@ class ModuleIsolationTest {
             Path.of(".."),
             "fitness",
             List.of("all"),
-            Map.of("core", List.of(".."), "engine-archunit", List.of()));
+            Map.of("core", List.of(".."), "engine-archunit", List.of()),
+            Map.of());
 
     Measurement found = engine.measure(function, project);
 
@@ -68,7 +71,7 @@ class ModuleIsolationTest {
 
   @Test
   void failsWhenNoModuleIsDeclared() {
-    Project project = new Project(Path.of(".."), "fitness", List.of("all"), Map.of());
+    Project project = new Project(Path.of(".."), "fitness", List.of("all"), Map.of(), Map.of());
 
     assertThatThrownBy(() -> engine.measure(function, project))
         .isInstanceOf(FitnessConfigException.class);

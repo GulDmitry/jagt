@@ -29,7 +29,7 @@ class ScanEngineTest {
                 .select("glob", "docs/*.md")
                 .select("per", "name")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("a.md", "b.md");
   }
@@ -47,7 +47,7 @@ class ScanEngineTest {
                 .select("kind", "directory")
                 .select("per", "name")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("one", "two");
   }
@@ -63,7 +63,7 @@ class ScanEngineTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("glob", "logic/**/*.{gradle,groovy}").build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("logic/nested/deep.groovy", "logic/top.gradle");
   }
@@ -77,7 +77,7 @@ class ScanEngineTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("glob", "**/*.md").build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("real.md");
   }
@@ -94,7 +94,7 @@ class ScanEngineTest {
                 .select("glob", "../docs/*.md")
                 .select("per", "name")
                 .build(),
-            new Project(outer.resolve("inner"), "", List.of("all"), Map.of()));
+            new Project(outer.resolve("inner"), "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("x.md");
   }
@@ -115,7 +115,7 @@ class ScanEngineTest {
                 .select("set", "test")
                 .select("regex", "(?m)^import a\\.Boot;")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items())
         .containsExactly("mod/src/e2e/java/Flow.java", "src/test/java/Boots.java");
@@ -132,7 +132,7 @@ class ScanEngineTest {
                 .select("regex", "(?m)^include\\s+'([^']+)'")
                 .select("per", "match")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("a", "b");
   }
@@ -148,7 +148,7 @@ class ScanEngineTest {
                 .select("regex", "api")
                 .select("per", "line")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("build.gradle api 'x'");
   }

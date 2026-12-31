@@ -26,7 +26,7 @@ class ScanEngineSourcesTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("set", "main").build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("mod/src/main/java/A.java");
   }
@@ -43,7 +43,7 @@ class ScanEngineSourcesTest {
                 .select("glob", "*.txt,c.md")
                 .select("per", "name")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("b.txt", "c.md");
   }
@@ -57,7 +57,7 @@ class ScanEngineSourcesTest {
     Measurement found =
         engine.measure(
             new TestFitnessFunctionBuilder().select("glob", "../AGENTS.md").build(),
-            new Project(outer.resolve("inner"), "", List.of("all"), Map.of()));
+            new Project(outer.resolve("inner"), "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("../AGENTS.md");
   }

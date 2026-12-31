@@ -30,7 +30,7 @@ class ScanEngineLinksTest {
                 .select("per", "link")
                 .select("measure", "unresolved")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("page.md -> gone.md");
   }
@@ -52,7 +52,7 @@ class ScanEngineLinksTest {
                 .select("per", "link")
                 .select("measure", "nested")
                 .build(),
-            new Project(root, "", List.of("all"), Map.of()));
+            new Project(root, "", List.of("all"), Map.of(), Map.of()));
 
     assertThat(found.items()).containsExactly("skill/SKILL.md -> deep.md");
   }

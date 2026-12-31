@@ -2,6 +2,7 @@ package fitness.core.load;
 
 import fitness.core.FitnessConfigException;
 import fitness.core.Project;
+import fitness.core.Project.Context;
 import fitness.core.Reason;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -12,7 +13,11 @@ import java.util.Set;
 final class ProjectReader {
 
   private static final String EXPOSES = "exposes";
-  private static final Set<String> KEYS = Set.of("basePackage", "root", "sourceSets", "modules");
+  private static final String CONTEXTS_KEY = "project.contexts";
+  private static final String KIND = "kind";
+  private static final Set<String> KEYS =
+      Set.of("basePackage", "root", "sourceSets", "modules", "contexts");
+  private static final Set<String> CONTEXT_KEYS = Set.of(KIND, "packages", "capabilities");
 
   private ProjectReader() {}
 
@@ -31,7 +36,8 @@ final class ProjectReader {
         directory.resolve(root).normalize(),
         basePackage,
         sourceSets(project),
-        modules(project.get("modules")));
+        modules(project.get("modules")),
+        contexts(project.getOrDefault("contexts", Map.of())));
   }
 
   private static List<String> sourceSets(Map<String, Object> project) {
@@ -54,6 +60,48 @@ final class ProjectReader {
         .forEach(
             (name, declared) -> modules.put(name, exposes("project.modules." + name, declared)));
     return modules;
+  }
+
+  private static Map<String, Context> contexts(Object raw) {
+    Map<String, Context> contexts = new LinkedHashMap<>();
+    Types.map(CONTEXTS_KEY, raw)
+        .forEach(
+            (home, declared) -> contexts.put(home, context(CONTEXTS_KEY + "." + home, declared)));
+    return contexts;
+  }
+
+  private static Context context(String key, Object declared) {
+    Map<String, Object> home = Types.map(key, declared);
+    for (String entry : home.keySet()) {
+      if (!CONTEXT_KEYS.contains(entry)) {
+        throw new FitnessConfigException(Reason.UNKNOWN_KEY, key + "." + entry);
+      }
+    }
+    if (!home.containsKey(KIND)) {
+      throw new FitnessConfigException(Reason.MISSING_KEY, key + "." + KIND);
+    }
+    String kind = Types.string(key + "." + KIND, home.get(KIND));
+    if (!Context.KINDS.contains(kind)) {
+      throw new FitnessConfigException(Reason.WRONG_TYPE, key + "." + KIND);
+    }
+    return new Context(
+        kind,
+        patterns(key + ".packages", home.get("packages")),
+        patterns(key + ".capabilities", home.get("capabilities")));
+  }
+
+  private static List<String> patterns(String key, Object raw) {
+    if (raw == null) {
+      return List.of();
+    }
+    if (!(raw instanceof List<?> list)) {
+      throw new FitnessConfigException(Reason.WRONG_TYPE, key);
+    }
+    List<String> patterns = list.stream().map(item -> Types.string(key, item)).toList();
+    if (patterns.stream().anyMatch(String::isBlank)) {
+      throw new FitnessConfigException(Reason.WRONG_TYPE, key);
+    }
+    return patterns;
   }
 
   private static List<String> exposes(String key, Object declared) {
