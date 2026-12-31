@@ -69,6 +69,11 @@ final class Reduction {
     return stale.isPresent();
   }
 
+  /** {@code task} as {@code move} would leave it, nothing journalled and nothing watched. */
+  TaskState foreseen(TaskState task, TaskMove move, long now) {
+    return applied(task, chart.effects(Phases.of(task), move), null, false, now);
+  }
+
   TaskState step(TaskState task, TaskMove move, long now) {
     return applied(
         task, stale(task, move) ? List.of() : landing(task, move, now), null, false, now);

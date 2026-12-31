@@ -82,9 +82,9 @@ public final class StandingMoves {
 
   /**
    * {@code task} where its stored facts land it, a turn the session's silence ended closed first;
-   * the same instance where they land nothing, its turn left open. A landing on a request-derived
-   * status is asked of {@code unshipped} first: work its worktree holds beyond the pushed head
-   * keeps the status the session reported.
+   * the same instance where they land nothing, its turn left open and no close journalled. A
+   * landing on a request-derived status is asked of {@code unshipped} first: work its worktree
+   * holds beyond the pushed head keeps the status the session reported.
    */
   TaskState ticked(
       TaskState task,
@@ -97,10 +97,9 @@ public final class StandingMoves {
     boolean redOnHead =
         pushed && !task.checks().unread() && Pipeline.of(task.checks().read()) == Pipeline.RED;
     Turn turn = task.work().turnOrNone();
-    TaskState settled =
-        turn.open() && Silence.endedTurn(task.work().session(), turn, startGraceMs, now)
-            ? engine.step(task, new TaskMove.TurnClosed(), now)
-            : task;
+    boolean closing =
+        turn.open() && Silence.endedTurn(task.work().session(), turn, startGraceMs, now);
+    TaskState settled = closing ? engine.foreseen(task, new TaskMove.TurnClosed(), now) : task;
     boolean redOnDeploy = task.work().deploymentOrNone().heldByRedPipeline();
     TaskMove.Ticked tick =
         new TaskMove.Ticked(
@@ -110,12 +109,14 @@ public final class StandingMoves {
             redOnDeploy,
             false,
             Facts.deployLive(task));
-    List<TaskEffect> effects =
-        engine.landing(settled, askedUnshipped(settled, task, tick, unshipped), now);
-    return effects.isEmpty()
-        ? task
-        : Reduction.applied(
-            settled, effects, lineOf.apply(TickLandings.landedOn(effects, task)), false, now);
+    TaskMove asked = askedUnshipped(settled, task, tick, unshipped);
+    if (engine.chart().effects(Phases.of(settled), asked).isEmpty()) {
+      return task;
+    }
+    TaskState closed = closing ? engine.step(task, new TaskMove.TurnClosed(), now) : task;
+    List<TaskEffect> effects = engine.landing(closed, asked, now);
+    return Reduction.applied(
+        closed, effects, lineOf.apply(TickLandings.landedOn(effects, task)), false, now);
   }
 
   private TaskMove askedUnshipped(
