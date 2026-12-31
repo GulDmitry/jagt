@@ -2,6 +2,7 @@ package dev.jagt.orchestrator.stand.realwork.home;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -45,6 +46,24 @@ class BoardReadsTest {
             "task abc-42: REVIEW_PENDING",
             "task abc-42 steps: none",
             "task abc-42 plan gate: OPEN");
+  }
+
+  @Test
+  @Tag("scenario:stand-engines/a-role-s-report-is-listed")
+  void documentsNameEachTasksListedDocumentInOrder() {
+    String json =
+        """
+        {"tasks": {"abc-42": {"status": "REVIEW_PENDING"}, "abc-43": {"status": "NEW"}}}
+        """;
+
+    BoardReads reads = new BoardReads(JsonMapper.builder().build().readTree(json));
+
+    assertThat(
+            reads.documents(task ->
+                Map.of("abc-42", "[\"plan.md\",\"acceptance-report.md\"]")
+                    .getOrDefault(task, "[]")))
+        .containsExactly(
+            "task abc-42 artifacts: plan.md, acceptance-report.md", "task abc-43 artifacts: none");
   }
 
   @Test

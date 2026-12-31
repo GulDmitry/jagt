@@ -4,13 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * What the board's own {@code state.json} says of each task: its status, its steps, its plan gate
  * and its stop.
  */
 record BoardReads(JsonNode state) {
+
+  private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
   Map<String, String> statuses() {
     Map<String, String> statuses = new TreeMap<>();
@@ -38,6 +42,20 @@ record BoardReads(JsonNode state) {
       lines.add("no task on the board");
     }
     return lines;
+  }
+
+  List<String> documents(Function<String, String> listing) {
+    return statuses().keySet().stream()
+        .map(id -> "task " + id + " artifacts: " + names(listing.apply(id)))
+        .toList();
+  }
+
+  private static String names(String listing) {
+    List<String> names = new ArrayList<>();
+    for (JsonNode name : MAPPER.readTree(listing)) {
+      names.add(name.asString());
+    }
+    return names.isEmpty() ? "none" : String.join(", ", names);
   }
 
   private static String steps(JsonNode history) {

@@ -27,6 +27,7 @@ fi
 
 post /api/agent/session/working ''
 printf '# Plan\n\nAdd one line to README.md.\n\n## Acceptance criteria\n\n- [here, own] README.md ends with the new line.\n' >plan.md
+printf '# Acceptance\n\nThe dry run checked nothing.\n' >acceptance-report.md
 report PLAN_PENDING "one line in README.md"
 echo "session planned"
 while read -r line; do

@@ -118,6 +118,9 @@ public final class RealWorkRun {
         }
         observed.addAll(
             new FixtureProof(StandShell::run, run.root(), freePort()).answers(work.projects()));
+        observed.addAll(
+            new BoardReads(run.board().state())
+                .documents(task -> run.board().probe().text("/api/tasks/files?task=" + task)));
       } else {
         LiveHuman human = new LiveHuman(run.board(), work.expects().human(), observed::add);
         observed.add(

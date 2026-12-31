@@ -27,7 +27,16 @@ class RealWorkCorpusFlowsTest {
             .toList();
 
     assertThat(flows)
-        .containsExactly("start", "plan", "hand-back", "review round", "ship", "deploy", "done");
+        .containsExactly(
+            "start",
+            "plan",
+            "hand-back",
+            "review round",
+            "ship",
+            "deploy",
+            "done",
+            "artifacts",
+            "ship after a deploy");
   }
 
   @Test

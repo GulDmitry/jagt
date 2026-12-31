@@ -1251,3 +1251,22 @@ end: DONE
 dry: DONE by
 red: JAGT-937
 gap: the done flow has no case of its own
+
+## T8
+track: both
+projects: shelf-api
+ticket: LIB-317 — Rename the fine helper
+must: artifacts: a role's report, named by a pattern, shows in the task's Artifacts tab (JAGT-954)
+end: REVIEW_PENDING
+dry: acceptance-report.md
+spec: board-workspace: The open task has its six tabs
+
+## T9
+track: both
+projects: shelf-api
+ticket: LIB-318 — Rename the fine helper
+must: ship after a deploy: a deployed task's review fix ships and is not refused as stacked on an unrecorded base (JAGT-953)
+end: SHIPPING
+dry: SHIPPING by
+red: JAGT-937
+spec: git: A new base is reported by the session
