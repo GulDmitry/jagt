@@ -122,7 +122,10 @@ public final class FixedBugCommits {
         RepositoryGit.output("tag", "--list", "v*", "--sort=-v:refname")
             .lines()
             .findFirst()
-            .orElseThrow();
+            .orElseThrow(() ->
+                new IllegalStateException(
+                    "no v* tag in this checkout: check it out with fetch-depth: 0"
+                        + " so the release tags are fetched"));
     return parse(
         RepositoryGit.output(
             "log",

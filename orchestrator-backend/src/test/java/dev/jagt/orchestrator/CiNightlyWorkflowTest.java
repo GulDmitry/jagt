@@ -1,6 +1,7 @@
 package dev.jagt.orchestrator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 import static org.assertj.core.api.InstanceOfAssertFactories.list;
 
 import java.io.IOException;
@@ -120,6 +121,22 @@ class CiNightlyWorkflowTest {
                   + "with=\\{path=\\$\\{\\{ runner.temp \\}\\}/gradle-home, "
                   + "key=gradle-home-nightly-\\$\\{\\{ github.job \\}\\}-")
           .doesNotContain("restore-keys");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ci.yml, test", "nightly.yml, properties"})
+    void checksOutEveryTagInEachJobWhoseSuiteReadsTheReleaseRange(String file, String job) {
+      Map<String, Object> workflow =
+          new Yaml().load(SourceRoots.read(Path.of("../.github/workflows/" + file)));
+
+      assertThat(workflow)
+          .extractingByKey("jobs", MAP)
+          .extractingByKey(job, MAP)
+          .extractingByKey("steps", list(Map.class))
+          .filteredOn(step -> String.valueOf(step.get("uses")).startsWith("actions/checkout@"))
+          .singleElement(MAP)
+          .extractingByKey("with", MAP)
+          .containsEntry("fetch-depth", 0);
     }
   }
 
