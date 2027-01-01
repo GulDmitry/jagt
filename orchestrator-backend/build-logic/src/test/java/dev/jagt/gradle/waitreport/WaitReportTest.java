@@ -44,7 +44,7 @@ class WaitReportTest {
     AgentActivity agent = new AgentActivity(2 * HOUR, HOUR, 1, 0);
 
     List<String> lines =
-        new WaitReport(TaskRecord.read(state, "p1"), agent, new Downtimes(List.of()), NOW).lines();
+        new WaitReport(TaskWaitRecord.read(state, "p1"), agent, new Downtimes(List.of()), NOW).lines();
 
     assertThat(lines)
         .containsExactly(
@@ -68,7 +68,7 @@ class WaitReportTest {
             List.of(new Downtimes.Stretch(OPENED + 3 * HOUR / 2, OPENED + 5 * HOUR / 2)));
 
     List<String> lines =
-        new WaitReport(TaskRecord.read(state, "p1"), agent, downtimes, NOW).lines();
+        new WaitReport(TaskWaitRecord.read(state, "p1"), agent, downtimes, NOW).lines();
 
     assertThat(lines)
         .contains(
@@ -87,7 +87,7 @@ class WaitReportTest {
         new Downtimes(List.of(new Downtimes.Stretch(OPENED - 3 * HOUR, OPENED - 2 * HOUR)));
 
     List<String> lines =
-        new WaitReport(TaskRecord.read(state, "p1"), agent, downtimes, NOW).lines();
+        new WaitReport(TaskWaitRecord.read(state, "p1"), agent, downtimes, NOW).lines();
 
     assertThat(lines)
         .contains("jagt down     0.0 h  (0 restarts, 0 fresh starts)", "unaccounted   14.5 h");
@@ -99,7 +99,7 @@ class WaitReportTest {
     Files.writeString(
         state, "{\"tasks\": {\"ABC-42\": {\"alias\": \"p1\", \"session\": {\"generation\": 7}}}}");
 
-    TaskRecord record = TaskRecord.read(state, "p1");
+    TaskWaitRecord record = TaskWaitRecord.read(state, "p1");
 
     assertThat(record.freshStarts()).isEqualTo(7);
   }
@@ -109,7 +109,7 @@ class WaitReportTest {
     Path state = dir.resolve("state.json");
     Files.writeString(state, STATE);
 
-    TaskRecord record = TaskRecord.read(state, "ABC-42");
+    TaskWaitRecord record = TaskWaitRecord.read(state, "ABC-42");
 
     assertThat(record.alias()).isEqualTo("p1");
     assertThat(record.logs()).containsExactly(Path.of("/logs/one.jsonl"));
@@ -120,7 +120,7 @@ class WaitReportTest {
     Path state = dir.resolve("state.json");
     Files.writeString(state, STATE);
 
-    assertThatThrownBy(() -> TaskRecord.read(state, "ABC-43"))
+    assertThatThrownBy(() -> TaskWaitRecord.read(state, "ABC-43"))
         .isInstanceOf(NoSuchElementException.class)
         .hasMessageContaining("ABC-43");
   }

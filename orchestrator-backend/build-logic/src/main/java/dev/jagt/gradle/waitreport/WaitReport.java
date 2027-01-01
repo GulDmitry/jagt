@@ -9,11 +9,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** One task's wall clock against the time its agent worked and the time the human held its turn. */
-record WaitReport(TaskRecord task, AgentActivity agent, Downtimes downtimes, Instant now) {
+record WaitReport(TaskWaitRecord task, AgentActivity agent, Downtimes downtimes, Instant now) {
 
   List<String> lines() {
     Map<String, long[]> byReason = new TreeMap<>();
-    for (TaskRecord.Wait wait : task.waits()) {
+    for (TaskWaitRecord.Wait wait : task.waits()) {
       long end = wait.open() ? now.toEpochMilli() : wait.until();
       long[] total = byReason.computeIfAbsent(wait.why(), _ -> new long[2]);
       total[0]++;

@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 public final class PackageMap {
 
   private static final String ROOT = SourceRoots.BASE_PATH;
+  private static final String CORE_ROWS = "../docs/architecture/package-map/core.md";
   private static final Pattern ROW = Pattern.compile("(?m)^\\| `([^`]+)` \\|");
   private static final Pattern REASON_ROW = Pattern.compile("(?m)^\\| `([^`]+)` \\| (.+) \\|$");
   private static final String OVER_TEN = "### Over ten classes";
@@ -53,9 +54,11 @@ public final class PackageMap {
   private static String section(int index) {
     String body = DocFiles.read(Path.of("../docs/architecture/package-map.md"));
     String[] parts = body.split("(?m)^(?=### )", -1);
-    return Stream.of(parts)
-        .filter(part -> index == 0 ? !part.startsWith("### ") : part.startsWith(heading(index)))
-        .collect(Collectors.joining());
+    String main =
+        Stream.of(parts)
+            .filter(part -> index == 0 ? !part.startsWith("### ") : part.startsWith(heading(index)))
+            .collect(Collectors.joining());
+    return index == 0 ? main + DocFiles.read(Path.of(CORE_ROWS)) : main;
   }
 
   private static String heading(int index) {

@@ -31,7 +31,7 @@ public abstract class WaitReportTask extends DefaultTask {
   @TaskAction
   void report() {
     Path state = getStateFile().get().getAsFile().toPath();
-    TaskRecord record = TaskRecord.read(state, getTaskId().get());
+    TaskWaitRecord record = TaskWaitRecord.read(state, getTaskId().get());
     AgentActivity agent = AgentActivity.of(record.logs());
     Downtimes downtimes = Downtimes.read(state.resolveSibling("downtimes"));
     new WaitReport(record, agent, downtimes, Clock.systemUTC().instant())

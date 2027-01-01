@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 /** What state.json holds about one task: its opening, its human waits, its session logs. */
-record TaskRecord(
+record TaskWaitRecord(
     String id, String alias, long openedAt, long freshStarts, List<Wait> waits, List<Path> logs) {
 
-  static TaskRecord read(Path state, String idOrAlias) {
+  static TaskWaitRecord read(Path state, String idOrAlias) {
     Object tasks = Json.at(parse(state), "tasks");
     for (Object key : Json.keys(tasks)) {
       Object task = Json.at(tasks, Json.text(key));
@@ -23,7 +23,7 @@ record TaskRecord(
     throw new NoSuchElementException("no task " + idOrAlias + " in " + state.getFileName());
   }
 
-  private static TaskRecord of(String id, Object task) {
+  private static TaskWaitRecord of(String id, Object task) {
     List<Wait> waits =
         Json.list(Json.at(task, "waits")).stream()
             .map(
@@ -40,7 +40,7 @@ record TaskRecord(
     List<?> history = Json.list(Json.at(task, "history"));
     long openedAt = history.isEmpty() ? 0 : Json.number(Json.at(history.getFirst(), "at"));
     long freshStarts = Json.number(Json.at(Json.at(task, "session"), "generation"));
-    return new TaskRecord(
+    return new TaskWaitRecord(
         id, Json.text(Json.at(task, "alias")), openedAt, freshStarts, waits, logs);
   }
 
